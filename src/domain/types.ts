@@ -1,0 +1,32 @@
+/** 香港日曆日，格式 'YYYY-MM-DD'。不含時區，避免裝置時區造成偏移。 */
+export type ISODate = string;
+/** 整數港幣仙。 */
+export type Cents = number;
+
+export type ResultType = 'win' | 'loss' | 'draw';
+
+export interface MahjongRecord {
+  id: string;
+  date: ISODate;
+  result: ResultType;
+  /** draw 必須為 0；win / loss 必須 > 0。方向由 result 表示。 */
+  amountCents: Cents;
+  note?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface Destination {
+  id: string;
+  name: string;
+  /** 選填；例如澳門可不搭飛機。 */
+  airportCode?: string;
+  days: number;
+  budgetCents: Cents;
+}
+
+export interface Settings {
+  key: 'app';
+  referenceDestinationId?: string;
+  lastBackupAt?: number;
+}

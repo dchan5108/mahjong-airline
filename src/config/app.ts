@@ -1,0 +1,17 @@
+/** App 層常數。改動前請確認不影響已儲存資料。 */
+export const APP_ID = 'mahjong-airlines';
+export const TIME_ZONE = 'Asia/Hong_Kong';
+export const CURRENCY = 'HKD';
+export const LOCALE = 'zh-HK';
+export const CENTS_PER_UNIT = 100;
+
+/** 單筆金額及目的地預算上限：HK$10,000,000。 */
+export const MAX_AMOUNT_CENTS = 10_000_000 * CENTS_PER_UNIT;
+export const MAX_NOTE_LENGTH = 200;
+export const MAX_DESTINATION_NAME_LENGTH = 40;
+export const MAX_TRIP_DAYS = 60;
+export const MAX_BACKUP_FILE_BYTES = 5 * 1024 * 1024;
+
+export const RECENT_RECORDS_COUNT = 5;
+export const BACKUP_REMINDER_DAYS = 30;
+export const ORIGIN_AIRPORT = 'HKG';
