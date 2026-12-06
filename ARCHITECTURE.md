@@ -5,21 +5,26 @@
 ```
 src/
   main.tsx, App.tsx      入口；App 只負責外殼、底部導航及分頁切換
-  route.ts               URL hash 路由（useSyncExternalStore，無 router 依賴）
-  features/<page>/       每頁一個主檔；只負責顯示及收集輸入
+  route.ts               URL hash 路由（useSyncExternalStore，無 router 依賴）；舊 #/records、#/stats → #/log
+  features/
+    onboarding/          首次登記（未有 settings.onboardedAt 時取代整個 App）
+    dashboard/           首頁
+    trips/               心儀目的地、destinationForm（與 onboarding 共用驗證）、Forecast
+    log/                 飛行紀錄：記帳表單、統計、圖表、列表（同一時間範圍）
+    settings/            暱稱、備份還原
   components/            跨頁共用：BoardingPass、UpdateBanner、useFormGuard
   domain/                純函數業務邏輯，無 React / IndexedDB 依賴
     types.ts             資料型別
     money.ts             金額解析（字串 → 整數仙）及 HKD 格式化
     dates.ts             香港日曆日、日期驗證
-    calc.ts              所有統計、旅行換算、里程碑、參考目的地 fallback（唯一來源）
+    calc.ts              所有統計、旅行換算、參考目的地 fallback、未來預測（唯一來源）
     backup.ts            備份格式、匯入驗證
   data/
     db.ts                Dexie schema、版本、首次 seed
     repo.ts              所有寫入操作
     hooks.ts             useLiveQuery 即時查詢
     formGuard.ts         未儲存表單登記（防止 PWA 更新遺失輸入）
-  config/                常數及示範目的地
+  config/                常數及參考目的地選單（PRESET_DESTINATIONS，不會自動加入使用者清單）
   content/zh-HK.ts       所有介面文案
   styles/                tokens.css（設計變數）、global.css
 e2e/                     Playwright
@@ -41,17 +46,25 @@ IndexedDB → hooks.useLiveQuery → feature 頁面 → domain/calc 計算 → �
 - 淨輸贏 = 總贏 − 總輸；淨損失 = max(0, 總輸 − 總贏)。
 - 旅行換算 = 淨損失 ÷ 預算；各目的地獨立，不可加總；預算無效回傳 `null`。
 - 日期：`'YYYY-MM-DD'` 香港日曆日字串；「今日」以 `Asia/Hong_Kong` 計算。
-- 參考目的地被刪除 → 預算最低的有效目的地 → 都冇則 empty state。
+- 登機證目的地被刪除 → 預算最低的有效目的地 → 都冇則 empty state。
+- 未來預測：假設每月淨輸 × 3／6／12 個月，只在記憶體計算，不儲存、不計入統計。
+  歷史參考 = 最近三個完整香港月份（不含今個月）總輸減總贏 ÷ 3，最低 0；
+  最早紀錄須不遲於該段第一日，否則視為歷史不足。
 
-## IndexedDB schema（Dexie version 1）
+## IndexedDB schema（Dexie version 2）
 
-| Table        | Key / index           | 內容                                 |
-| ------------ | --------------------- | ------------------------------------ |
-| records      | `id`, index `date`    | MahjongRecord                        |
-| destinations | `id`                  | Destination（airportCode 選填）      |
-| settings     | `key`（固定 `'app'`） | referenceDestinationId、lastBackupAt |
+| Table        | Key / index           | 內容                                                        |
+| ------------ | --------------------- | ----------------------------------------------------------- |
+| records      | `id`, index `date`    | MahjongRecord                                               |
+| destinations | `id`                  | Destination（airportCode、days 選填）                       |
+| settings     | `key`（固定 `'app'`） | referenceDestinationId、lastBackupAt、nickname、onboardedAt |
 
-首次建立 DB 時（`populate`）寫入示範目的地及東京為參考目的地；之後不會再 seed。
+全新安裝只建立空白 settings（不加目的地或紀錄），由 onboarding 引導。
+
+| Version | 變更                                                                       |
+| ------- | -------------------------------------------------------------------------- |
+| 1       | 初始 schema                                                                |
+| 2       | 索引不變；upgrade 為已安裝使用者寫入 `onboardedAt`，避免更新後被迫重新登記 |
 
 ## Migration 策略
 
@@ -64,6 +77,7 @@ IndexedDB → hooks.useLiveQuery → feature 頁面 → domain/calc 計算 → �
 5. 記錄於 CHANGELOG。
 
 **備份格式版本與 DB version 分開**：`createBackup` 逐欄輸出，內部 DB 改動不一定影響備份格式。
+備份格式仍為 v1：nickname 及 days 屬選填欄位，舊備份可照常還原；還原後視為已登記。
 
 ## PWA 及 cache
 
