@@ -1,16 +1,32 @@
 import { expect, type Page, test } from '@playwright/test';
 
-async function addRecord(page: Page, amount: string) {
-  await page.getByRole('link', { name: '記帳' }).click();
+async function checkInTokyo(page: Page) {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: '歡迎登機，或者取消登機。' })).toBeVisible();
+  await page.getByLabel('乘客暱稱（選填）').fill('測試乘客');
+  await page.getByRole('button', { name: '東京', exact: true }).click();
+  await page.getByRole('button', { name: '辦理登機' }).click();
+  await expect(page.getByText('測試乘客乘客，歡迎返嚟。')).toBeVisible();
+}
+
+async function skipCheckIn(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: '跳過，直接入閘' }).click();
+  await expect(page.getByText('乘客你好，歡迎返嚟。')).toBeVisible();
+}
+
+async function addLoss(page: Page, amount: string) {
+  await page.getByRole('link', { name: '飛行紀錄' }).click();
+  await page.getByRole('button', { name: '＋ 記一筆' }).click();
   await page.getByRole('button', { name: '輸', exact: true }).click();
   await page.getByLabel('金額（HK$）').fill(amount);
   await page.getByRole('button', { name: '儲存' }).click();
   await expect(page.getByTestId('record-list')).toContainText(amount);
 }
 
-test('add, edit and delete a record keeps dashboard in sync', async ({ page }) => {
-  await page.goto('/');
-  await addRecord(page, '16,000');
+test('check-in, add, edit and delete a record keeps home in sync', async ({ page }) => {
+  await checkInTokyo(page);
+  await addLoss(page, '16,000');
 
   await page.getByRole('link', { name: '首頁' }).click();
   await expect(page.getByTestId('pass-amount')).toHaveText('HK$16,000');
@@ -18,7 +34,7 @@ test('add, edit and delete a record keeps dashboard in sync', async ({ page }) =
   await expect(page.getByTestId('pass-status')).toHaveText('CANCELLED');
 
   // 修改為贏：淨損失歸零，不顯示負數旅行
-  await page.getByRole('link', { name: '記帳' }).click();
+  await page.getByRole('link', { name: '飛行紀錄' }).click();
   await page.getByTestId('record-list').getByRole('button').first().click();
   await page.getByRole('button', { name: '贏', exact: true }).click();
   await page.getByRole('button', { name: '更新' }).click();
@@ -27,25 +43,51 @@ test('add, edit and delete a record keeps dashboard in sync', async ({ page }) =
   await expect(page.getByTestId('pass-trips')).toHaveText('0 次');
 
   // 刪除需確認
-  await page.getByRole('link', { name: '記帳' }).click();
+  await page.getByRole('link', { name: '飛行紀錄' }).click();
   await page.getByTestId('record-list').getByRole('button').first().click();
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '刪除' }).click();
-  await expect(page.getByText('未有紀錄。')).toBeVisible();
+  await expect(page.getByText('呢段時間未有紀錄。')).toBeVisible();
+
+  // 預測只顯示推算，不影響紀錄
+  await page.getByRole('link', { name: '旅行' }).click();
+  await page.getByLabel('假設每月淨輸（HK$）').fill('2000');
+  await expect(page.getByTestId('forecast-total')).toHaveText('HK$24,000');
+  await expect(page.getByTestId('forecast-summary')).toContainText('東京之旅可能再延期 3 次');
 });
 
 test('works offline after first load and keeps data after reload', async ({ page, context }) => {
-  await page.goto('/');
+  await skipCheckIn(page);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload(); // 由 Service Worker 接管
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
   await context.setOffline(true);
   await page.reload();
-  await addRecord(page, '350');
+  await addLoss(page, '350');
 
   await page.reload();
-  await page.getByRole('link', { name: '記帳' }).click();
   await expect(page.getByTestId('record-list')).toContainText('350');
   await context.setOffline(false);
+});
+
+test('old URLs redirect to flight log and pages fit 375–430px without sideways scroll', async ({
+  page,
+}) => {
+  await checkInTokyo(page);
+  await addLoss(page, '1,234.50');
+  await page.goto('/#/records');
+  await expect(page.getByRole('heading', { name: '飛行紀錄' })).toBeVisible();
+
+  for (const width of [375, 390, 402, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const hash of ['#/', '#/trips', '#/log', '#/settings']) {
+      await page.goto(`/${hash}`);
+      await page.waitForLoadState('networkidle');
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow, `${hash} @ ${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
 });
