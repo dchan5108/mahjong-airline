@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dev-dist/
+test-results/
+playwright-report/
+*.local
+# 使用者備份檔不可提交
+mahjong-airlines-backup-*.json
