@@ -19,7 +19,7 @@ export function MonthlyChart({ points }: { points: MonthPoint[] }) {
         width={width}
         height={BAR_AREA_HEIGHT + LABEL_HEIGHT}
         role="img"
-        aria-label={t.stats.monthly}
+        aria-label={t.log.monthly}
       >
         <line x1={0} x2={width} y1={half} y2={half} stroke="var(--color-line)" />
         {points.map((p, i) => {
@@ -52,7 +52,7 @@ export function MonthlyChart({ points }: { points: MonthPoint[] }) {
                 fontSize="10"
                 fill="var(--color-muted)"
               >
-                {t.stats.monthlyCount(p.count)}
+                {t.log.monthlyCount(p.count)}
               </text>
             </g>
           );

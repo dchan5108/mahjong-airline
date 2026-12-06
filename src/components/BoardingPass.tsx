@@ -3,6 +3,7 @@ import { t } from '../content/zh-HK';
 import { convertToTrips } from '../domain/calc';
 import { formatHKD } from '../domain/money';
 import type { Cents, Destination } from '../domain/types';
+import { href } from '../route';
 import './BoardingPass.css';
 
 interface Props {
@@ -18,7 +19,14 @@ export function BoardingPass({ destination, netLossCents }: Props) {
     return (
       <section className="pass" aria-label={t.appNameEn}>
         <div className="pass-head">{t.appNameEn}</div>
-        <p className="pass-body muted">{t.pass.noDestination}</p>
+        <div className="pass-body">
+          <p className="muted" style={{ margin: 0 }}>
+            {t.pass.noDestination}
+          </p>
+          <a className="btn" href={href('trips')}>
+            {t.dashboard.addDestination}
+          </a>
+        </div>
       </section>
     );
   }
@@ -71,18 +79,33 @@ export function BoardingPass({ destination, netLossCents }: Props) {
               {t.pass.times(fullTrips)}
             </div>
           </div>
-          <div>
-            <div className="stat-label">{t.pass.tripDays}</div>
-            <div className="stat-value">{t.pass.days(fullTrips * destination.days)}</div>
-          </div>
+          {destination.days && (
+            <div>
+              <div className="stat-label">{t.pass.tripDays}</div>
+              <div className="stat-value">{t.pass.days(fullTrips * destination.days)}</div>
+            </div>
+          )}
         </div>
+        {netLossCents > 0 && (
+          <div>
+            <div className="pass-progress muted">
+              <span>{t.pass.nextTrip(fullTrips + 1, destination.name)}</span>
+              <span>{t.pass.used(Math.floor(progress * 100))}</span>
+            </div>
+            <div className="progress" aria-hidden="true">
+              <span style={{ width: `${progress * 100}%` }} />
+            </div>
+          </div>
+        )}
       </div>
       <div className="pass-tear" />
       <div className="pass-foot">
         <p className="pass-joke">{joke}</p>
         {status === 'cancelled' && (
           <>
-            <span>{t.pass.reason}</span>
+            <span>
+              {t.pass.gate} · {t.pass.reason}
+            </span>
             <span className="never">{t.pass.neverDeparted}</span>
           </>
         )}

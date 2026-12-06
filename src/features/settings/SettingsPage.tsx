@@ -1,21 +1,57 @@
-import { type ChangeEvent, useState } from 'react';
-import { MAX_BACKUP_FILE_BYTES } from '../../config/app';
+import { type ChangeEvent, type FormEvent, useState } from 'react';
+import { useFormGuard } from '../../components/useFormGuard';
+import { MAX_BACKUP_FILE_BYTES, MAX_NICKNAME_LENGTH } from '../../config/app';
 import { t } from '../../content/zh-HK';
-import { useDestinations, useSettings } from '../../data/hooks';
+import { useSettings } from '../../data/hooks';
 import { repo } from '../../data/repo';
 import { parseBackup } from '../../domain/backup';
-import { resolveReferenceDestination, sortByBudget } from '../../domain/calc';
 import { toHKDate } from '../../domain/dates';
 import { exportBackupFile } from './backupFile';
 
+function NicknameForm({ initial }: { initial: string }) {
+  const s = t.settings;
+  const [value, setValue] = useState(initial);
+  const [status, setStatus] = useState<string | null>(null);
+  useFormGuard('nickname-form', value !== initial);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const nickname = value.trim();
+    if (nickname.length > MAX_NICKNAME_LENGTH) return setStatus(s.nicknameInvalid);
+    await repo.updateSettings({ nickname: nickname || undefined });
+    setStatus(s.nicknameSaved);
+  };
+
+  return (
+    <form className="card form" onSubmit={onSubmit} noValidate>
+      <h2 className="section-title">{s.passenger}</h2>
+      <label className="field">
+        {s.nickname}
+        <input
+          name="nickname"
+          maxLength={MAX_NICKNAME_LENGTH}
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setStatus(null);
+          }}
+        />
+      </label>
+      <div className="actions">
+        <button type="submit" className="btn">
+          {s.nicknameSave}
+        </button>
+        {status && <span className="muted">{status}</span>}
+      </div>
+    </form>
+  );
+}
+
 export function SettingsPage() {
-  const destinations = useDestinations();
   const settings = useSettings();
   const [message, setMessage] = useState<string | null>(null);
   const s = t.settings;
-  if (!destinations || !settings) return <p className="page muted">{t.loading}</p>;
-
-  const reference = resolveReferenceDestination(destinations, settings);
+  if (!settings) return <p className="page muted">{t.loading}</p>;
 
   const onExport = async () => {
     setMessage(null);
@@ -68,25 +104,7 @@ export function SettingsPage() {
         </a>
       </div>
 
-      <section className="card form">
-        <label className="field">
-          {s.reference}
-          <select
-            value={reference?.id ?? ''}
-            disabled={destinations.length === 0}
-            onChange={(e) => void repo.updateSettings({ referenceDestinationId: e.target.value })}
-          >
-            {sortByBudget(destinations).map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="muted" style={{ margin: 0 }}>
-          {s.referenceHint}
-        </p>
-      </section>
+      <NicknameForm key={settings.nickname ?? ''} initial={settings.nickname ?? ''} />
 
       <section className="card form">
         <h2 className="section-title">{s.backupTitle}</h2>

@@ -2,13 +2,10 @@ import { type FormEvent, useState } from 'react';
 import { useFormGuard } from '../../components/useFormGuard';
 import { MAX_NOTE_LENGTH } from '../../config/app';
 import { t } from '../../content/zh-HK';
-import { useRecords } from '../../data/hooks';
 import { type RecordInput, repo } from '../../data/repo';
-import { sortRecordsNewestFirst } from '../../domain/calc';
 import { isValidISODate, todayHK } from '../../domain/dates';
 import { centsToInput, parseAmountToCents } from '../../domain/money';
 import type { MahjongRecord, ResultType } from '../../domain/types';
-import { RecordRow } from './RecordRow';
 
 const RESULT_OPTIONS: readonly ResultType[] = ['loss', 'win', 'draw'];
 
@@ -41,7 +38,7 @@ function validate(state: FormState): { input: RecordInput } | { error: string } 
   };
 }
 
-function RecordForm({ editing, onDone }: { editing?: MahjongRecord; onDone: () => void }) {
+export function RecordForm({ editing, onDone }: { editing?: MahjongRecord; onDone: () => void }) {
   const [initial] = useState(() => initialState(editing));
   const [state, setState] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +73,12 @@ function RecordForm({ editing, onDone }: { editing?: MahjongRecord; onDone: () =
   };
 
   return (
-    <form className="card form" onSubmit={onSubmit} noValidate>
+    <form
+      className="card form"
+      onSubmit={onSubmit}
+      noValidate
+      aria-label={editing ? t.records.editTitle : t.records.newTitle}
+    >
       <h2 className="section-title">{editing ? t.records.editTitle : t.records.newTitle}</h2>
       <fieldset className="segmented" aria-label={t.records.result}>
         {RESULT_OPTIONS.map((option) => (
@@ -129,57 +131,15 @@ function RecordForm({ editing, onDone }: { editing?: MahjongRecord; onDone: () =
         <button type="submit" className="btn primary" disabled={saving}>
           {editing ? t.records.update : t.records.save}
         </button>
+        <button type="button" className="btn" onClick={onDone}>
+          {t.records.cancel}
+        </button>
         {editing && (
-          <>
-            <button type="button" className="btn" onClick={onDone}>
-              {t.records.cancel}
-            </button>
-            <button type="button" className="btn danger" onClick={onDelete}>
-              {t.records.delete}
-            </button>
-          </>
+          <button type="button" className="btn danger" onClick={onDelete}>
+            {t.records.delete}
+          </button>
         )}
       </div>
     </form>
-  );
-}
-
-export function RecordsPage() {
-  const records = useRecords();
-  const [editing, setEditing] = useState<MahjongRecord | undefined>();
-  const [formKey, setFormKey] = useState(0);
-
-  const resetForm = () => {
-    setEditing(undefined);
-    setFormKey((k) => k + 1);
-  };
-
-  const startEdit = (record: MahjongRecord) => {
-    setEditing(record);
-    setFormKey((k) => k + 1);
-    window.scrollTo({ top: 0 });
-  };
-
-  return (
-    <main className="page">
-      <h1 className="page-title">{t.nav.records}</h1>
-      <RecordForm key={formKey} editing={editing} onDone={resetForm} />
-      <section className="card">
-        <h2 className="section-title">{t.records.history}</h2>
-        {!records ? (
-          <p className="muted">{t.loading}</p>
-        ) : records.length === 0 ? (
-          <p className="muted">{t.records.empty}</p>
-        ) : (
-          <ul className="list" data-testid="record-list">
-            {sortRecordsNewestFirst(records).map((r) => (
-              <li key={r.id}>
-                <RecordRow record={r} onSelect={startEdit} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </main>
   );
 }

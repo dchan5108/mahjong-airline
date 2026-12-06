@@ -1,32 +1,43 @@
 import { UpdateBanner } from './components/UpdateBanner';
 import { t } from './content/zh-HK';
+import { useSettings } from './data/hooks';
 import { DashboardPage } from './features/dashboard/DashboardPage';
-import { RecordsPage } from './features/records/RecordsPage';
+import { LogPage } from './features/log/LogPage';
+import { OnboardingPage } from './features/onboarding/OnboardingPage';
 import { SettingsPage } from './features/settings/SettingsPage';
-import { StatsPage } from './features/stats/StatsPage';
 import { TripsPage } from './features/trips/TripsPage';
 import { href, type Route, useRoute } from './route';
 
-const NAV_ITEMS: readonly Exclude<Route, 'settings'>[] = ['dashboard', 'records', 'trips', 'stats'];
+const NAV_ITEMS: readonly ('dashboard' | 'trips' | 'log')[] = ['dashboard', 'trips', 'log'];
 
 const PAGES: Record<Route, () => React.JSX.Element> = {
   dashboard: DashboardPage,
-  records: RecordsPage,
   trips: TripsPage,
-  stats: StatsPage,
+  log: () => <LogPage />,
+  'log/new': () => <LogPage startAdding />,
   settings: SettingsPage,
 };
 
 export default function App() {
   const route = useRoute();
+  const settings = useSettings();
+  if (!settings) return null;
+  if (!settings.onboardedAt)
+    return (
+      <div className="app app-plain">
+        <OnboardingPage />
+      </div>
+    );
+
   const Page = PAGES[route];
+  const active = route === 'log/new' ? 'log' : route;
   return (
     <div className="app">
-      <Page />
+      <Page key={route} />
       <UpdateBanner />
       <nav className="bottom-nav" aria-label="主要導航">
         {NAV_ITEMS.map((item) => (
-          <a key={item} href={href(item)} aria-current={route === item ? 'page' : undefined}>
+          <a key={item} href={href(item)} aria-current={active === item ? 'page' : undefined}>
             {t.nav[item]}
           </a>
         ))}
