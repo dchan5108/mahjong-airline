@@ -1,0 +1,10 @@
+{
+  // Cloudflare Workers 靜態網站設定。name 必須與 Cloudflare 上的 Worker 名稱一致；
+  // 更改會令網址（origin）改變，使用者資料不會自動轉移。
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "mahjong-airlines",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}

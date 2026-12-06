@@ -6,3 +6,4 @@ playwright-report/
 *.local
 # 使用者備份檔不可提交
 mahjong-airlines-backup-*.json
+.wrangler/

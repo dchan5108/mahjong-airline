@@ -30,14 +30,17 @@ npm run e2e -- --project=iphone-webkit
 PW_CHROMIUM_PATH=/path/to/chrome npm run e2e -- --project=mobile-chromium
 ```
 
-## Build 及部署（Cloudflare Pages）
+## Build 及部署（Cloudflare Workers）
 
 ```bash
 npm run build      # 輸出至 dist/
 ```
 
-Cloudflare Pages 設定：Build command `npm run build`，Output directory `dist`。
-PWA 需要 HTTPS（Cloudflare Pages 已提供）。
+GitHub repo 已連接 Cloudflare Workers Builds，每次 push 到 `main` 會自動部署。設定（`wrangler.jsonc`）：
+
+- Build command：`npm run build`
+- Deploy command：`npx wrangler deploy`
+- Build variable：`NODE_VERSION` = `22`
 
 ⚠️ **資料依附網址（origin）。** IndexedDB 資料與網址綁定。更換網域或子網域後，新網址會是一個全新、無資料的 App，舊資料不會自動轉移。正式部署後請盡量維持同一網址；如需轉網址，先在舊網址匯出備份，再到新網址還原。
 
