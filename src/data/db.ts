@@ -1,11 +1,12 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { APP_ID } from '../config/app';
-import { DEFAULT_REFERENCE_DESTINATION_ID, SEED_DESTINATIONS } from '../config/destinations';
 import type { Destination, MahjongRecord, Settings } from '../domain/types';
+
+const STORES = { records: 'id, date', destinations: 'id', settings: 'key' };
 
 /**
  * IndexedDB schema。
- * 修改結構時：新增 this.version(N + 1).stores(...).upgrade(...)，不可改動舊版本定義，
+ * 修改結構時：新增 this.version(N + 1)...upgrade(...)，不可改動舊版本定義，
  * 並加入 migration 測試。步驟見 ARCHITECTURE.md。
  */
 export class AppDatabase extends Dexie {
@@ -15,18 +16,18 @@ export class AppDatabase extends Dexie {
 
   constructor(name: string = APP_ID) {
     super(name);
-    this.version(1).stores({
-      records: 'id, date',
-      destinations: 'id',
-      settings: 'key',
-    });
-    // 只在資料庫首次建立時執行。
+    this.version(1).stores(STORES);
+    // v2：加入首次登記。已安裝的使用者標記為已登記，避免更新後被迫重新設定。
+    this.version(2)
+      .stores(STORES)
+      .upgrade(async (tx) => {
+        const settings = tx.table<Settings, string>('settings');
+        const current = await settings.get('app');
+        await settings.put({ ...(current ?? { key: 'app' }), onboardedAt: Date.now() });
+      });
+    // 只在全新安裝時執行（不會加入任何目的地或紀錄）。
     this.on('populate', (tx) => {
-      tx.table('destinations').bulkAdd([...SEED_DESTINATIONS]);
-      tx.table('settings').add({
-        key: 'app',
-        referenceDestinationId: DEFAULT_REFERENCE_DESTINATION_ID,
-      } satisfies Settings);
+      tx.table('settings').add({ key: 'app' } satisfies Settings);
     });
   }
 }

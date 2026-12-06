@@ -1,4 +1,10 @@
-import { APP_ID, MAX_DESTINATION_NAME_LENGTH, MAX_NOTE_LENGTH, MAX_TRIP_DAYS } from '../config/app';
+import {
+  APP_ID,
+  MAX_DESTINATION_NAME_LENGTH,
+  MAX_NICKNAME_LENGTH,
+  MAX_NOTE_LENGTH,
+  MAX_TRIP_DAYS,
+} from '../config/app';
 import { isValidISODate } from './dates';
 import { isValidCents } from './money';
 import type { Destination, MahjongRecord, ResultType } from './types';
@@ -6,6 +12,7 @@ import type { Destination, MahjongRecord, ResultType } from './types';
 /**
  * 備份格式版本，與 IndexedDB schema version 分開管理。
  * 只有備份 JSON 結構本身改變時才遞增，並須保留舊版本的讀取支援。
+ * 新增「選填」欄位（例如 nickname）不需遞增：舊備份仍可還原。
  */
 export const BACKUP_FORMAT_VERSION = 1;
 
@@ -13,6 +20,7 @@ export interface BackupData {
   records: MahjongRecord[];
   destinations: Destination[];
   referenceDestinationId?: string;
+  nickname?: string;
 }
 
 export interface BackupFileV1 {
@@ -21,7 +29,7 @@ export interface BackupFileV1 {
   exportedAt: string;
   records: MahjongRecord[];
   destinations: Destination[];
-  settings: { referenceDestinationId?: string };
+  settings: { referenceDestinationId?: string; nickname?: string };
 }
 
 /** 明確逐欄輸出，避免內部 DB 欄位意外洩漏或改變備份格式。 */
@@ -43,12 +51,15 @@ export function createBackup(data: BackupData, now: Date = new Date()): BackupFi
       id: d.id,
       name: d.name,
       ...(d.airportCode ? { airportCode: d.airportCode } : {}),
-      days: d.days,
+      ...(d.days ? { days: d.days } : {}),
       budgetCents: d.budgetCents,
     })),
-    settings: data.referenceDestinationId
-      ? { referenceDestinationId: data.referenceDestinationId }
-      : {},
+    settings: {
+      ...(data.referenceDestinationId
+        ? { referenceDestinationId: data.referenceDestinationId }
+        : {}),
+      ...(data.nickname ? { nickname: data.nickname } : {}),
+    },
   };
 }
 
@@ -64,6 +75,14 @@ const AIRPORT_PATTERN = /^[A-Z]{3}$/;
 
 export function isValidAirportCode(v: unknown): v is string {
   return typeof v === 'string' && AIRPORT_PATTERN.test(v);
+}
+
+export function isValidTripDays(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_TRIP_DAYS;
+}
+
+export function isValidNickname(v: unknown): v is string {
+  return typeof v === 'string' && v.trim().length > 0 && v.length <= MAX_NICKNAME_LENGTH;
 }
 
 export function isValidRecordAmount(result: ResultType, amountCents: unknown): boolean {
@@ -97,10 +116,15 @@ function parseDestination(v: unknown): Destination | null {
   if (typeof name !== 'string' || !name.trim() || name.length > MAX_DESTINATION_NAME_LENGTH)
     return null;
   if (airportCode !== undefined && !isValidAirportCode(airportCode)) return null;
-  if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > MAX_TRIP_DAYS)
-    return null;
+  if (days !== undefined && !isValidTripDays(days)) return null;
   if (!isValidCents(budgetCents)) return null;
-  return { id, name, ...(airportCode ? { airportCode } : {}), days, budgetCents };
+  return {
+    id,
+    name,
+    ...(airportCode ? { airportCode } : {}),
+    ...(days !== undefined ? { days } : {}),
+    budgetCents,
+  };
 }
 
 function hasDuplicateIds(items: readonly { id: string }[]): boolean {
@@ -135,8 +159,15 @@ export function parseBackup(json: unknown): ParseResult {
   const ref = settings.referenceDestinationId;
   const referenceDestinationId =
     isId(ref) && destinations.some((d) => d.id === ref) ? ref : undefined;
+  const { nickname } = settings;
+  if (nickname !== undefined && !isValidNickname(nickname)) return fail('乘客暱稱格式無效。');
   return {
     ok: true,
-    data: { records, destinations, ...(referenceDestinationId ? { referenceDestinationId } : {}) },
+    data: {
+      records,
+      destinations,
+      ...(referenceDestinationId ? { referenceDestinationId } : {}),
+      ...(nickname ? { nickname } : {}),
+    },
   };
 }

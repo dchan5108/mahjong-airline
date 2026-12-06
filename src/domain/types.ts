@@ -21,7 +21,8 @@ export interface Destination {
   name: string;
   /** 選填；例如澳門可不搭飛機。 */
   airportCode?: string;
-  days: number;
+  /** 選填。 */
+  days?: number;
   budgetCents: Cents;
 }
 
@@ -29,4 +30,7 @@ export interface Settings {
   key: 'app';
   referenceDestinationId?: string;
   lastBackupAt?: number;
+  nickname?: string;
+  /** 完成或跳過首次登記的時間；未有即顯示 onboarding。 */
+  onboardedAt?: number;
 }

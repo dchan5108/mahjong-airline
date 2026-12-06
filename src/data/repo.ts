@@ -44,11 +44,12 @@ export function createRepo(db: AppDatabase = defaultDb) {
 
     async saveDestination(input: DestinationInput, id?: string): Promise<string> {
       const destinationId = id ?? crypto.randomUUID();
-      const { airportCode, ...rest } = input;
+      const { airportCode, days, ...rest } = input;
       await db.destinations.put({
         id: destinationId,
         ...rest,
         ...(airportCode ? { airportCode } : {}),
+        ...(days ? { days } : {}),
       });
       return destinationId;
     },
@@ -73,7 +74,13 @@ export function createRepo(db: AppDatabase = defaultDb) {
           db.settings.get(SETTINGS_KEY),
         ]);
         const ref = settings?.referenceDestinationId;
-        return { records, destinations, ...(ref ? { referenceDestinationId: ref } : {}) };
+        const nickname = settings?.nickname;
+        return {
+          records,
+          destinations,
+          ...(ref ? { referenceDestinationId: ref } : {}),
+          ...(nickname ? { nickname } : {}),
+        };
       });
     },
 
@@ -84,8 +91,13 @@ export function createRepo(db: AppDatabase = defaultDb) {
         await Promise.all([db.records.clear(), db.destinations.clear()]);
         await db.records.bulkAdd(data.records);
         await db.destinations.bulkAdd(data.destinations);
-        const next: Settings = { key: SETTINGS_KEY };
+        // 已還原資料即視為已登記。
+        const next: Settings = {
+          key: SETTINGS_KEY,
+          onboardedAt: current?.onboardedAt ?? Date.now(),
+        };
         if (data.referenceDestinationId) next.referenceDestinationId = data.referenceDestinationId;
+        if (data.nickname) next.nickname = data.nickname;
         if (current?.lastBackupAt) next.lastBackupAt = current.lastBackupAt;
         await db.settings.put(next);
       });

@@ -3,7 +3,8 @@ import {
   convertToTrips,
   filterByRange,
   monthlySeries,
-  nextMilestone,
+  projectLoss,
+  recentMonthlyNetLoss,
   resolveReferenceDestination,
   summarize,
 } from './calc';
@@ -103,24 +104,6 @@ describe('convertToTrips', () => {
   });
 });
 
-describe('nextMilestone', () => {
-  const ds = [dest('a', 1000), dest('b', 5000), dest('bad', 0)];
-  it('finds the cheapest unreached destination', () => {
-    expect(nextMilestone(2000, ds)).toMatchObject({
-      status: 'next',
-      destination: { id: 'b' },
-      gapCents: 3000,
-    });
-  });
-  it('handles no destinations', () => {
-    expect(nextMilestone(2000, [])).toEqual({ status: 'none' });
-    expect(nextMilestone(2000, [dest('bad', 0)])).toEqual({ status: 'none' });
-  });
-  it('handles all budgets exceeded', () => {
-    expect(nextMilestone(5000, ds)).toEqual({ status: 'allReached' });
-  });
-});
-
 describe('resolveReferenceDestination', () => {
   const ds = [dest('tokyo', 8000), dest('macau', 1500)];
   it('uses the chosen destination', () => {
@@ -157,5 +140,51 @@ describe('monthlySeries', () => {
       '2026-02',
       '2026-03',
     ]);
+  });
+});
+
+describe('forecast', () => {
+  it('projects monthly loss and converts to trips', () => {
+    const total = projectLoss(200_000, 12);
+    expect(total).toBe(2_400_000);
+    expect(convertToTrips(total ?? 0, 800_000)?.fullTrips).toBe(3);
+    expect(projectLoss(-1, 12)).toBeNull();
+    expect(projectLoss(Number.MAX_SAFE_INTEGER, 12)).toBeNull();
+  });
+
+  it('averages the last three complete months, excluding the current month', () => {
+    const result = recentMonthlyNetLoss(
+      [
+        rec('2025-12-31', 'loss', 999_999), // 窗口之前
+        rec('2026-01-10', 'loss', 300_000),
+        rec('2026-02-10', 'win', 60_000),
+        // 2026-03 沒有紀錄，以 0 計
+        rec('2026-04-02', 'loss', 999_999), // 今個月，不計
+      ],
+      '2026-04-15',
+    );
+    expect(result).toEqual({
+      status: 'ok',
+      averageNetLossCents: 80_000,
+      fromMonth: '2026-01',
+      toMonth: '2026-03',
+    });
+  });
+
+  it('crosses a year boundary', () => {
+    const result = recentMonthlyNetLoss([rec('2025-10-01', 'loss', 30_000)], '2026-01-05');
+    expect(result).toMatchObject({ status: 'ok', fromMonth: '2025-10', toMonth: '2025-12' });
+  });
+
+  it('floors a net win at zero', () => {
+    const result = recentMonthlyNetLoss([rec('2026-01-01', 'win', 50_000)], '2026-04-01');
+    expect(result).toMatchObject({ averageNetLossCents: 0 });
+  });
+
+  it('reports insufficient history', () => {
+    expect(recentMonthlyNetLoss([], '2026-04-15')).toEqual({ status: 'insufficient' });
+    expect(recentMonthlyNetLoss([rec('2026-01-02', 'loss', 100)], '2026-04-15')).toEqual({
+      status: 'insufficient',
+    });
   });
 });

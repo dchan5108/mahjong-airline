@@ -70,6 +70,37 @@ describe('backup', () => {
     expect(roundTrip({ ...b, destinations: [{ ...d, airportCode: undefined }] }).ok).toBe(true);
   });
 
+  it('restores an old v1 backup without nickname and with days', () => {
+    const old = {
+      app: 'mahjong-airlines',
+      formatVersion: 1,
+      exportedAt: '2026-12-06T00:00:00.000Z',
+      records: [],
+      destinations: [
+        { id: 'seed-tokyo', name: '東京', airportCode: 'NRT', days: 6, budgetCents: 800000 },
+      ],
+      settings: { referenceDestinationId: 'seed-tokyo' },
+    };
+    const result = roundTrip(old);
+    expect(result.ok && result.data.nickname).toBeFalsy();
+    expect(result.ok && result.data.destinations[0]?.days).toBe(6);
+  });
+
+  it('accepts destinations without days and keeps nickname', () => {
+    const b = base();
+    const d = b.destinations[0];
+    const result = roundTrip({
+      ...b,
+      destinations: [{ ...d, days: undefined }],
+      settings: { nickname: '阿明' },
+    });
+    expect(result.ok && result.data.nickname).toBe('阿明');
+  });
+
+  it('rejects an invalid nickname', () => {
+    expect(roundTrip({ ...base(), settings: { nickname: 'x'.repeat(50) } }).ok).toBe(false);
+  });
+
   it('drops a reference to a destination not in the backup', () => {
     const result = roundTrip({ ...base(), settings: { referenceDestinationId: 'gone' } });
     expect(result.ok && result.data.referenceDestinationId).toBeFalsy();

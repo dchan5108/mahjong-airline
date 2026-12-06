@@ -1,4 +1,5 @@
-import { monthOf, monthsBetween, yearOf } from './dates';
+import { FORECAST_HISTORY_MONTHS } from '../config/app';
+import { addMonths, monthOf, monthsBetween, yearOf } from './dates';
 import type { Cents, Destination, ISODate, MahjongRecord, Settings } from './types';
 
 /**
@@ -93,24 +94,6 @@ export function sortByBudget(destinations: readonly Destination[]): Destination[
   );
 }
 
-export type Milestone =
-  | { status: 'none' }
-  | { status: 'allReached' }
-  | { status: 'next'; destination: Destination; gapCents: Cents };
-
-/** 預算由低至高，第一個仍未達到的目的地。 */
-export function nextMilestone(
-  netLossCents: Cents,
-  destinations: readonly Destination[],
-): Milestone {
-  const valid = sortByBudget(destinations.filter((d) => isValidBudget(d.budgetCents)));
-  if (valid.length === 0) return { status: 'none' };
-  const next = valid.find((d) => d.budgetCents > netLossCents);
-  return next
-    ? { status: 'next', destination: next, gapCents: next.budgetCents - netLossCents }
-    : { status: 'allReached' };
-}
-
 /** 設定的參考目的地；已被刪除則用預算最低的有效目的地；都冇則 null。 */
 export function resolveReferenceDestination(
   destinations: readonly Destination[],
@@ -168,4 +151,48 @@ export function signedAmount(record: MahjongRecord): Cents {
   if (record.result === 'win') return record.amountCents;
   if (record.result === 'loss') return -record.amountCents;
   return 0;
+}
+
+/* ---------- 未來航班取消預測（情境推算，不寫入任何資料） ---------- */
+
+/** 假設每月淨輸金額 × 月數。結果超出 safe integer 時回傳 null。 */
+export function projectLoss(monthlyNetLossCents: Cents, months: number): Cents | null {
+  const total = monthlyNetLossCents * months;
+  return monthlyNetLossCents >= 0 && Number.isSafeInteger(total) ? total : null;
+}
+
+export type HistoryAverage =
+  | { status: 'insufficient' }
+  | { status: 'ok'; averageNetLossCents: Cents; fromMonth: string; toMonth: string };
+
+/**
+ * 最近三個完整香港日曆月份（不含今個月）的平均每月淨損失。
+ * 先合計三個月的總輸及總贏，再平均；最低為 0。沒有紀錄的月份以 0 計。
+ * 只有最早紀錄不遲於該段時間第一日，才算有足夠歷史。
+ */
+export function recentMonthlyNetLoss(
+  records: readonly MahjongRecord[],
+  today: ISODate,
+): HistoryAverage {
+  const toMonth = addMonths(monthOf(today), -1);
+  const fromMonth = addMonths(monthOf(today), -FORECAST_HISTORY_MONTHS);
+  const earliest = records.reduce<string | null>(
+    (min, r) => (min === null || r.date < min ? r.date : min),
+    null,
+  );
+  if (earliest === null || earliest > `${fromMonth}-01`) return { status: 'insufficient' };
+  const window = records.filter((r) => {
+    const month = monthOf(r.date);
+    return month >= fromMonth && month <= toMonth;
+  });
+  const { totalLossCents, totalWinCents } = summarize(window);
+  return {
+    status: 'ok',
+    averageNetLossCents: Math.max(
+      0,
+      Math.round((totalLossCents - totalWinCents) / FORECAST_HISTORY_MONTHS),
+    ),
+    fromMonth,
+    toMonth,
+  };
 }
