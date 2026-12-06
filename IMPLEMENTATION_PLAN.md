@@ -1,6 +1,6 @@
 # 麻雀航空 Mahjong Airlines — Lean MVP 實作計劃
 
-> 狀態：**已批准，實作中**
+> 狀態：**MVP 完成，待驗收**（未部署）
 > 原則：最少必要程式碼；資料完整性、正確性、可維護性不讓步。MVP 完成即停止，不加 Phase 2 功能。
 
 ## 1. 已確定決策
@@ -97,10 +97,17 @@ e2e/
 
 ## 8. 進度
 
-- [ ] S1 骨架：Vite、TS、Biome、Vitest、`npm run check`、tokens、導航
-- [ ] S2 Domain + unit tests
-- [ ] S3 資料層 + tests
-- [ ] S4 頁面：記帳、首頁 + 登機證、旅行、統計、設定
-- [ ] S5 PWA + E2E
-- [ ] S6 文件：README、ARCHITECTURE、CLAUDE.md、CHANGELOG
-- [ ] 最終驗證：check、build、離線、資料保留 → 停止
+- [x] S1 骨架：Vite、TS、Biome、Vitest、`npm run check`、tokens、導航
+- [x] S2 Domain + unit tests
+- [x] S3 資料層 + tests
+- [x] S4 頁面：記帳、首頁 + 登機證、旅行、統計、設定
+- [x] S5 PWA + E2E
+- [x] S6 文件：README、ARCHITECTURE、CLAUDE.md、CHANGELOG
+- [x] 最終驗證：check、build、離線、資料保留 → 停止
+
+## 9. 已知限制
+
+- 此環境未能下載 Playwright WebKit；E2E 已在 Chromium（iPhone viewport）通過，WebKit 需在你的電腦執行一次。
+- 未在真實 iPhone 測試「加入主畫面」及分享選單匯出。
+- `npm audit` 有 4 個 moderate 警告，全部屬 build 工具（workbox → glob/minimatch），runtime 依賴 0 個。
+- 未來日期的紀錄會計入總數，但不計入每月圖表。
