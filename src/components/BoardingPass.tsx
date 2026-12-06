@@ -74,10 +74,24 @@ export function BoardingPass({ destination, netLossCents }: Props) {
             </div>
           </div>
           <div className="pass-art">
-            <MahjongTile losing={losing} />
+            <MahjongTile face={losing ? 'red' : 'green'} />
             <Barcode />
           </div>
         </div>
+        <dl className="pass-info">
+          <div>
+            <dt>{t.pass.seat}</dt>
+            <dd>{t.pass.seatWind(fullTrips)}</dd>
+          </div>
+          <div>
+            <dt>{t.pass.gateLabel}</dt>
+            <dd>{t.pass.gate}</dd>
+          </div>
+          <div>
+            <dt>{t.pass.classLabel}</dt>
+            <dd>{t.pass.cabinClass}</dd>
+          </div>
+        </dl>
         <div className="pass-row">
           <div>
             <div className="stat-label">{t.pass.missedTrips}</div>
@@ -98,9 +112,7 @@ export function BoardingPass({ destination, netLossCents }: Props) {
         <p className="pass-joke">{joke}</p>
         {status === 'cancelled' && (
           <>
-            <span>
-              {t.pass.gate} · {t.pass.reason}
-            </span>
+            <span>{t.pass.reason}</span>
             <span className="never">{t.pass.neverDeparted}</span>
           </>
         )}

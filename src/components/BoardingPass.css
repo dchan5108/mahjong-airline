@@ -138,3 +138,26 @@
   margin: 0;
   font-weight: 600;
 }
+
+/* 座位／閘口／艙等：仿真實登機證資料格 */
+.pass-info {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pass-info dt {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.pass-info dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-jade);
+}

@@ -1,13 +1,20 @@
 /**
- * 登機證右側裝飾：扁平麻雀牌 + 垂直條碼。純裝飾，對讀屏器隱藏。
- * 牌面：未有淨損失 →「發」（綠）；有淨損失 →「中」（紅）。
+ * 扁平麻雀牌及垂直條碼。純裝飾，對讀屏器隱藏。
+ * 牌面：red =「中」（輸）、green =「發」（贏／未有損失）、white = 白板（和）。
  */
 const BARCODE_BARS = [2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 2];
 
-export function MahjongTile({ losing }: { losing: boolean }) {
-  const color = losing ? 'var(--color-loss)' : 'var(--color-win)';
+export type TileFace = 'red' | 'green' | 'white';
+
+const TILE_TEXT: Record<Exclude<TileFace, 'white'>, { char: string; color: string }> = {
+  red: { char: '中', color: 'var(--color-loss)' },
+  green: { char: '發', color: 'var(--color-win)' },
+};
+
+export function MahjongTile({ face, height = 54 }: { face: TileFace; height?: number }) {
+  const width = (height * 40) / 54;
   return (
-    <svg width="40" height="54" viewBox="0 0 40 54" aria-hidden="true" focusable="false">
+    <svg width={width} height={height} viewBox="0 0 40 54" aria-hidden="true" focusable="false">
       <rect
         x="1"
         y="1"
@@ -16,19 +23,32 @@ export function MahjongTile({ losing }: { losing: boolean }) {
         rx="6"
         fill="var(--bg-card)"
         stroke="var(--color-jade)"
-        strokeWidth="1.5"
+        strokeWidth="2"
       />
-      <text
-        x="20"
-        y="35"
-        textAnchor="middle"
-        fontSize="24"
-        fontWeight="700"
-        fill={color}
-        fontFamily="var(--font-sans)"
-      >
-        {losing ? '中' : '發'}
-      </text>
+      {face === 'white' ? (
+        <rect
+          x="9"
+          y="11"
+          width="22"
+          height="32"
+          rx="2"
+          fill="none"
+          stroke="var(--color-jade)"
+          strokeWidth="2"
+        />
+      ) : (
+        <text
+          x="20"
+          y="35"
+          textAnchor="middle"
+          fontSize="24"
+          fontWeight="700"
+          fill={TILE_TEXT[face].color}
+          fontFamily="var(--font-sans)"
+        >
+          {TILE_TEXT[face].char}
+        </text>
+      )}
     </svg>
   );
 }

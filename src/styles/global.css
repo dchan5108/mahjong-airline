@@ -172,25 +172,17 @@ select {
   border-bottom: 0;
 }
 
-.badge {
-  display: inline-grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: var(--color-jade);
-  color: var(--text-on-jade);
-  font-size: var(--text-sm);
+.row-tile {
+  display: inline-flex;
 }
 
-.badge.loss {
-  background: var(--color-loss);
-  color: var(--bg-card);
-}
-
-.badge.win {
-  background: var(--color-win);
-  color: var(--bg-card);
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Forms */

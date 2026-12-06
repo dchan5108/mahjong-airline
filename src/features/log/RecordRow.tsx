@@ -1,7 +1,11 @@
+import { MahjongTile, type TileFace } from '../../components/TicketArt';
 import { t } from '../../content/zh-HK';
 import { signedAmount } from '../../domain/calc';
 import { formatHKD } from '../../domain/money';
-import type { MahjongRecord } from '../../domain/types';
+import type { MahjongRecord, ResultType } from '../../domain/types';
+
+const RESULT_TILE: Record<ResultType, TileFace> = { loss: 'red', win: 'green', draw: 'white' };
+const ROW_TILE_HEIGHT = 34;
 
 export function amountClass(cents: number): string {
   return cents < 0 ? 'loss' : cents > 0 ? 'win' : '';
@@ -18,8 +22,9 @@ export function RecordRow({
   const amount = signedAmount(record);
   const content = (
     <>
-      <span className={`badge ${record.result}`} aria-hidden="true">
-        {t.result[record.result]}
+      <span className="row-tile">
+        <MahjongTile face={RESULT_TILE[record.result]} height={ROW_TILE_HEIGHT} />
+        <span className="sr-only">{t.result[record.result]}</span>
       </span>
       <span>
         {record.date}
