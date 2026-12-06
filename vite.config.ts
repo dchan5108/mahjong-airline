@@ -18,8 +18,8 @@ export default defineConfig({
         lang: 'zh-HK',
         start_url: '/',
         display: 'standalone',
-        background_color: '#f6f1e7',
-        theme_color: '#14213d',
+        background_color: '#f7f6f0',
+        theme_color: '#1e4d3b',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

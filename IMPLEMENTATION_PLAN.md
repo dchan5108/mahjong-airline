@@ -1,6 +1,6 @@
 # 麻雀航空 Mahjong Airlines — Lean MVP 實作計劃
 
-> 狀態：**v1.1.0 完成，待驗收**（未部署）。v1.1 改動見 CHANGELOG.md 及 ARCHITECTURE.md。
+> 狀態：**v1.2.0 完成，待驗收**（未部署）。之後改動見 CHANGELOG.md 及 ARCHITECTURE.md。
 > 原則：最少必要程式碼；資料完整性、正確性、可維護性不讓步。MVP 完成即停止，不加 Phase 2 功能。
 
 ## 1. 已確定決策

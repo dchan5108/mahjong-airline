@@ -12,7 +12,7 @@ src/
     trips/               心儀目的地、destinationForm（與 onboarding 共用驗證）、Forecast
     log/                 飛行紀錄：記帳表單、統計、圖表、列表（同一時間範圍）
     settings/            暱稱、備份還原
-  components/            跨頁共用：BoardingPass、UpdateBanner、useFormGuard
+  components/            跨頁共用：BoardingPass、TicketArt（麻雀牌、條碼）、icons（全部內嵌 SVG 圖示）、UpdateBanner、useFormGuard
   domain/                純函數業務邏輯，無 React / IndexedDB 依賴
     types.ts             資料型別
     money.ts             金額解析（字串 → 整數仙）及 HKD 格式化
@@ -26,7 +26,7 @@ src/
     formGuard.ts         未儲存表單登記（防止 PWA 更新遺失輸入）
   config/                常數及參考目的地選單（PRESET_DESTINATIONS，不會自動加入使用者清單）
   content/zh-HK.ts       所有介面文案
-  styles/                tokens.css（設計變數）、global.css
+  styles/                tokens.css（語義化色彩、字體、間距變數；改色只改呢度）、global.css
 e2e/                     Playwright
 ```
 
