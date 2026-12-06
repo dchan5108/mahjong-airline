@@ -21,7 +21,7 @@ export function MonthlyChart({ points }: { points: MonthPoint[] }) {
         role="img"
         aria-label={t.log.monthly}
       >
-        <line x1={0} x2={width} y1={half} y2={half} stroke="var(--color-line)" />
+        <line x1={0} x2={width} y1={half} y2={half} stroke="var(--color-border)" />
         {points.map((p, i) => {
           const h = (Math.abs(p.netCents) / maxAbs) * (half - 4);
           const x = i * slot + slot * 0.2;
@@ -41,7 +41,7 @@ export function MonthlyChart({ points }: { points: MonthPoint[] }) {
                 y={BAR_AREA_HEIGHT + 12}
                 textAnchor="middle"
                 fontSize="11"
-                fill="var(--color-muted)"
+                fill="var(--text-secondary)"
               >
                 {Number(p.month.slice(5))}月
               </text>
@@ -50,7 +50,7 @@ export function MonthlyChart({ points }: { points: MonthPoint[] }) {
                 y={BAR_AREA_HEIGHT + 26}
                 textAnchor="middle"
                 fontSize="10"
-                fill="var(--color-muted)"
+                fill="var(--text-secondary)"
               >
                 {t.log.monthlyCount(p.count)}
               </text>

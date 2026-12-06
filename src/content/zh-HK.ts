@@ -29,7 +29,10 @@ export const t = {
   dashboard: {
     greeting: (nickname?: string) =>
       nickname ? `${nickname}乘客，歡迎返嚟。` : '乘客你好，歡迎返嚟。',
-    net: '累計淨輸贏',
+    month: '本月淨輸贏',
+    year: '本年淨輸贏',
+    all: '歷史淨輸贏',
+    nextTicket: (name: string, amount: string) => `距離下一張${name}機票還差 ${amount}`,
     netLossLine: '乘客仍在香港，旅費已離境。',
     netOkLine: '暫時未有航班取消，旅行基金表示欣慰。',
     quickAdd: '＋ 記一筆',
@@ -46,8 +49,6 @@ export const t = {
     tripDays: '相當於旅遊日數',
     times: (n: number) => `${n} 次`,
     days: (n: number) => `${n} 日`,
-    nextTrip: (n: number, name: string) => `第 ${n} 次${name}之旅`,
-    used: (percent: number) => `已用 ${percent}%`,
     gate: '登機閘口：麻雀枱',
     reason: '取消原因：麻雀開支',
     neverDeparted: 'This flight never departed.',

@@ -4,6 +4,8 @@ import { convertToTrips } from '../domain/calc';
 import { formatHKD } from '../domain/money';
 import type { Cents, Destination } from '../domain/types';
 import { href } from '../route';
+import { PlaneIcon } from './icons';
+import { Barcode, MahjongTile } from './TicketArt';
 import './BoardingPass.css';
 
 interface Props {
@@ -32,7 +34,8 @@ export function BoardingPass({ destination, netLossCents }: Props) {
   }
 
   const { fullTrips, progress } = conversion;
-  const status = fullTrips >= 1 ? 'cancelled' : netLossCents > 0 ? 'delayed' : 'onTime';
+  const losing = netLossCents > 0;
+  const status = fullTrips >= 1 ? 'cancelled' : losing ? 'delayed' : 'onTime';
   const jokes = t.pass.jokes;
   const joke =
     status === 'cancelled'
@@ -55,21 +58,24 @@ export function BoardingPass({ destination, netLossCents }: Props) {
             <div className="code">{ORIGIN_AIRPORT}</div>
             <div className="city">{t.pass.from}</div>
           </div>
-          <div className="plane" aria-hidden="true">
-            ✈
+          <div className="plane">
+            <PlaneIcon />
           </div>
           <div className="to">
             <div className="code">{destination.airportCode ?? '—'}</div>
             <div className="city">{destination.name}</div>
           </div>
         </div>
-        <div>
-          <div className="stat-label">{t.pass.lostFare}</div>
-          <div
-            className={`stat-value big ${netLossCents > 0 ? 'loss' : ''}`}
-            data-testid="pass-amount"
-          >
-            {formatHKD(netLossCents)}
+        <div className="pass-fare">
+          <div>
+            <div className="stat-label">{t.pass.lostFare}</div>
+            <div className={`stat-value big ${losing ? 'loss' : ''}`} data-testid="pass-amount">
+              {formatHKD(netLossCents)}
+            </div>
+          </div>
+          <div className="pass-art">
+            <MahjongTile losing={losing} />
+            <Barcode />
           </div>
         </div>
         <div className="pass-row">
@@ -86,17 +92,6 @@ export function BoardingPass({ destination, netLossCents }: Props) {
             </div>
           )}
         </div>
-        {netLossCents > 0 && (
-          <div>
-            <div className="pass-progress muted">
-              <span>{t.pass.nextTrip(fullTrips + 1, destination.name)}</span>
-              <span>{t.pass.used(Math.floor(progress * 100))}</span>
-            </div>
-            <div className="progress" aria-hidden="true">
-              <span style={{ width: `${progress * 100}%` }} />
-            </div>
-          </div>
-        )}
       </div>
       <div className="pass-tear" />
       <div className="pass-foot">
