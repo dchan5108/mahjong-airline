@@ -36,12 +36,13 @@ export function BoardingPass({ destination, netLossCents }: Props) {
   const { fullTrips, progress } = conversion;
   const losing = netLossCents > 0;
   const status = fullTrips >= 1 ? 'cancelled' : losing ? 'delayed' : 'onTime';
+  const percent = Math.floor(progress * 100);
   const jokes = t.pass.jokes;
   const joke =
     status === 'cancelled'
       ? (jokes[(fullTrips - 1) % jokes.length] ?? jokes[0])(fullTrips, destination.name)
       : status === 'delayed'
-        ? t.pass.delayedLine(Math.floor(progress * 100), destination.name)
+        ? t.pass.delayedLine
         : t.pass.onTimeLine;
 
   return (
@@ -67,11 +68,25 @@ export function BoardingPass({ destination, netLossCents }: Props) {
           </div>
         </div>
         <div className="pass-fare">
-          <div>
+          <div className="pass-fare-main">
             <div className="stat-label">{t.pass.lostFare}</div>
             <div className={`stat-value big ${losing ? 'loss' : ''}`} data-testid="pass-amount">
               {formatHKD(netLossCents)}
             </div>
+            {/* 只喺 DELAYED 顯示：CANCELLED 時 progress 只係下一程餘數，會誤導。 */}
+            {status === 'delayed' && (
+              <>
+                <div className="pass-progress">
+                  <div className="progress" aria-hidden="true">
+                    <span style={{ width: `${progress * 100}%` }} />
+                  </div>
+                  <span className="pass-percent">{percent}%</span>
+                </div>
+                <div className="pass-used" data-testid="pass-used">
+                  {t.pass.budgetUsed(percent, destination.name)}
+                </div>
+              </>
+            )}
           </div>
           <div className="pass-art">
             <MahjongTile face={losing ? 'red' : 'green'} />
@@ -107,7 +122,7 @@ export function BoardingPass({ destination, netLossCents }: Props) {
           )}
         </div>
       </div>
-      <div className="pass-tear" />
+      <div className="pass-tear" aria-hidden="true" />
       <div className="pass-foot">
         <p className="pass-joke">{joke}</p>
         {status === 'cancelled' && (

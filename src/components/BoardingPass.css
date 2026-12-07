@@ -1,5 +1,5 @@
 .pass {
-  --notch: 10px;
+  --notch: 11px;
   position: relative;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -13,7 +13,16 @@
   align-items: center;
   padding: var(--space-3) var(--space-4);
   border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
-  background: var(--color-jade);
+  /* 牌桌絨布 + 低調筒子紋（同心圓） */
+  background-color: var(--color-felt);
+  background-image: radial-gradient(
+    circle,
+    rgb(255 255 255 / 0.07) 0 3px,
+    transparent 3.5px 6px,
+    rgb(255 255 255 / 0.05) 6.5px 7.5px,
+    transparent 8px
+  );
+  background-size: 22px 22px;
   color: var(--text-on-jade);
   font-size: var(--text-xs);
   font-weight: 700;
@@ -78,6 +87,41 @@
   gap: var(--space-3);
 }
 
+/* 金額 + 進度：同一資訊區塊 */
+.pass-fare-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.pass-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pass-progress .progress {
+  flex: 1;
+  height: 8px;
+}
+
+.pass-progress .progress > span {
+  min-width: 4px;
+  background: var(--color-felt);
+}
+
+.pass-percent {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-felt);
+}
+
+.pass-used {
+  font-size: var(--text-sm);
+}
+
 .pass-art {
   display: flex;
   align-items: center;
@@ -97,7 +141,7 @@
   height: calc(var(--notch) * 2);
   margin: 0 var(--space-4);
   background:
-    linear-gradient(to right, var(--color-border) 50%, transparent 0) center / 10px 2px repeat-x;
+    linear-gradient(to right, var(--tile-edge) 50%, transparent 0) center / 10px 1.5px repeat-x;
 }
 
 .pass-tear::before,
@@ -127,6 +171,10 @@
   gap: var(--space-1);
   padding: var(--space-2) var(--space-4) var(--space-4);
   font-size: var(--text-sm);
+}
+
+.pass-foot .muted {
+  font-size: var(--text-xs);
 }
 
 .pass-foot .never {

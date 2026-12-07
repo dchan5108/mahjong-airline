@@ -185,6 +185,8 @@ export function TripsPage() {
         <div className="muted">{tr.independent}</div>
       </section>
 
+      <Forecast records={records} destination={main} />
+
       <h2 className="section-title" style={{ margin: 0 }}>
         {tr.mine}
       </h2>
@@ -212,8 +214,6 @@ export function TripsPage() {
       <p className="muted" style={{ margin: 0 }}>
         {tr.demoNotice}
       </p>
-
-      <Forecast records={records} destination={main} />
     </main>
   );
 }

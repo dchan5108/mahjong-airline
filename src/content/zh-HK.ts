@@ -27,8 +27,9 @@ export const t = {
   },
 
   dashboard: {
-    greeting: (nickname?: string) =>
-      nickname ? `${nickname}乘客，歡迎返嚟。` : '乘客你好，歡迎返嚟。',
+    /** 暱稱另用 <span> 包住，由 CSS 處理中英混排間距。 */
+    greetingSuffix: '乘客，歡迎返嚟。',
+    greetingAnonymous: '乘客你好，歡迎返嚟。',
     month: '本月淨輸贏',
     year: '本年淨輸贏',
     all: '歷史淨輸贏',
@@ -37,7 +38,6 @@ export const t = {
     netOkLine: '暫時未有航班取消，旅行基金表示欣慰。',
     quickAdd: '＋ 記一筆',
     footerJoke: '本航空公司不設里數回贈。',
-    backupReminder: '好耐冇備份喇，去設定匯出一份啦。',
     settingsLabel: '設定',
     addDestination: '加心儀目的地',
   },
@@ -61,8 +61,9 @@ export const t = {
     disclaimer: '機會成本比較，並非真實航班或訂票紀錄。',
     status: { cancelled: 'CANCELLED', delayed: 'DELAYED', onTime: 'ON TIME' },
     onTimeLine: '旅費仲喺你袋，航班照常。',
-    delayedLine: (percent: number, name: string) =>
-      `${name}嘅旅費已經用咗 ${percent}%。機票未買，預算已經開始起飛。`,
+    /** DELAYED 狀態：前半句放喺金額進度條下，後半句放喺撕票位下。 */
+    budgetUsed: (percent: number, name: string) => `${name}嘅旅費已經用咗 ${percent}%`,
+    delayedLine: '機票未買，預算已經開始起飛。',
     noDestination: '未揀登機證目的地。',
     /** 依錯過次數輪流使用（固定，不隨機）。 */
     jokes: [

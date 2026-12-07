@@ -3,11 +3,15 @@
   color-scheme: light;
 
   /* 色彩：象牙麻雀牌底 + 牌桌綠 + 紅中 */
-  --bg-page: #f7f6f0;
-  --bg-card: #ffffff;
+  --bg-page: #f6f4ee; /* 象牙紙張色 */
+  --bg-card: #fffdf8;
   --bg-subtle: #eef1ec; /* 提示框、進度條底色（淺灰綠） */
   --color-border: #e5e2d9;
   --color-jade: #1e4d3b;
+  --color-felt: #173e2d; /* 牌桌絨布：登機證橫幅、主按鈕、進度條 */
+  --tile-face: #fbf8ef; /* 麻雀牌：象牙牌面 */
+  --tile-edge: #d9d2bf;
+  --tile-back: #1e5a40; /* 麻雀牌：綠色牌背（厚度） */
   --color-win: #2e7d5b;
   --color-loss: #c83e3b;
   --color-focus: #b8902f;

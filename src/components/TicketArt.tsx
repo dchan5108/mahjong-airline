@@ -11,19 +11,21 @@ const TILE_TEXT: Record<Exclude<TileFace, 'white'>, { char: string; color: strin
   green: { char: '發', color: 'var(--color-win)' },
 };
 
-export function MahjongTile({ face, height = 54 }: { face: TileFace; height?: number }) {
-  const width = (height * 40) / 54;
+/** 立體麻雀牌：底層綠色牌背向下偏移，形成厚度。 */
+export function MahjongTile({ face, height = 58 }: { face: TileFace; height?: number }) {
+  const width = (height * 40) / 58;
   return (
-    <svg width={width} height={height} viewBox="0 0 40 54" aria-hidden="true" focusable="false">
+    <svg width={width} height={height} viewBox="0 0 40 58" aria-hidden="true" focusable="false">
+      <rect x="1" y="6" width="38" height="51" rx="7" fill="var(--tile-back)" />
       <rect
         x="1"
         y="1"
         width="38"
-        height="52"
-        rx="6"
-        fill="var(--bg-card)"
-        stroke="var(--color-jade)"
-        strokeWidth="2"
+        height="50"
+        rx="7"
+        fill="var(--tile-face)"
+        stroke="var(--tile-edge)"
+        strokeWidth="1"
       />
       {face === 'white' ? (
         <rect

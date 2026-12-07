@@ -14,7 +14,6 @@ export const MAX_NICKNAME_LENGTH = 20;
 export const MAX_BACKUP_FILE_BYTES = 5 * 1024 * 1024;
 
 export const RECENT_RECORDS_COUNT = 5;
-export const BACKUP_REMINDER_DAYS = 30;
 export const ORIGIN_AIRPORT = 'HKG';
 
 /** 未來航班取消預測 */
