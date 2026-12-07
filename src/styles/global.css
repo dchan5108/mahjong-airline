@@ -320,18 +320,6 @@ select {
   outline-offset: 2px;
 }
 
-.greet {
-  font-size: var(--text-lg);
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--color-jade);
-}
-
-/* 暱稱可能係英文：同中文之間留少少位 */
-.nickname {
-  margin-inline-end: 0.25em;
-}
-
 /* 首頁淨輸贏卡：次於登機證 */
 .net-card .stat-value {
   font-size: var(--text-md);

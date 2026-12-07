@@ -51,19 +51,7 @@ export function DashboardPage() {
   return (
     <main className="page">
       <header className="page-header">
-        <div>
-          <div className="greet">
-            {settings.nickname ? (
-              <>
-                <span className="nickname">{settings.nickname}</span>
-                {d.greetingSuffix}
-              </>
-            ) : (
-              d.greetingAnonymous
-            )}
-          </div>
-          <div className="muted">{t.slogan}</div>
-        </div>
+        <h1 className="page-title">{d.title}</h1>
         <a className="icon-btn" href={href('settings')} aria-label={d.settingsLabel}>
           <SettingsIcon />
         </a>

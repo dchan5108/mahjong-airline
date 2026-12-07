@@ -6,13 +6,13 @@ async function checkInTokyo(page: Page) {
   await page.getByLabel('乘客暱稱（選填）').fill('測試乘客');
   await page.getByRole('button', { name: '東京', exact: true }).click();
   await page.getByRole('button', { name: '辦理登機' }).click();
-  await expect(page.getByText('測試乘客乘客，歡迎返嚟。')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '旅費消失記錄' })).toBeVisible();
 }
 
 async function skipCheckIn(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: '跳過，直接入閘' }).click();
-  await expect(page.getByText('乘客你好，歡迎返嚟。')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '旅費消失記錄' })).toBeVisible();
 }
 
 async function addLoss(page: Page, amount: string) {

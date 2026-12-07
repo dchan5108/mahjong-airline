@@ -3,7 +3,6 @@
 export const t = {
   appName: '麻雀航空',
   appNameEn: 'MAHJONG AIRLINES',
-  slogan: '摸少一隻牌，睇多一個世界。',
   loading: '載入中…',
 
   nav: { dashboard: '首頁', trips: '旅行', log: '飛行紀錄', settings: '設定' },
@@ -27,9 +26,7 @@ export const t = {
   },
 
   dashboard: {
-    /** 暱稱另用 <span> 包住，由 CSS 處理中英混排間距。 */
-    greetingSuffix: '乘客，歡迎返嚟。',
-    greetingAnonymous: '乘客你好，歡迎返嚟。',
+    title: '旅費消失記錄',
     month: '本月淨輸贏',
     year: '本年淨輸贏',
     all: '歷史淨輸贏',
