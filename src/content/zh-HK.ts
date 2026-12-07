@@ -114,14 +114,12 @@ export const t = {
 
   trips: {
     title: '旅行',
-    lost: '已消失的旅費',
     independent: '每個目的地獨立比較，次數不可相加。',
     mine: '我的心儀目的地',
     demoNotice: '參考預算只係示範，並非即時市場價格，可自行修改。',
     duration: (days: number) => (days > 1 ? `${days}日${days - 1}夜` : '1日'),
     budget: (amount: string) => `預算 ${amount}`,
     tripsCount: (n: string) => `${n} 次`,
-    gap: (amount: string) => `距離下一次完整旅行 ${amount}`,
     mainBadge: '登機證目的地',
     setMain: '設為登機證',
     add: '＋ 新增心儀目的地',

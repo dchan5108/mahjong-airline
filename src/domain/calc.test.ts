@@ -217,6 +217,15 @@ describe('cumulativeLossSeries', () => {
     expect(series.map((p) => p.month)).toEqual(['2026-06', '2026-07']);
   });
 
+  it('includes future-dated records in the current point, matching summarize', () => {
+    const records = [rec('2026-06-05', 'loss', 100), rec('2026-09-01', 'loss', 50)];
+    const series = cumulativeLossSeries(records, '2026-07-15', 6);
+    expect(series.at(-1)?.netLossCents).toBe(summarize(records).netLossCents);
+    expect(cumulativeLossSeries([rec('2026-09-01', 'loss', 50)], '2026-07-15', 6)).toEqual([
+      { month: '2026-07', monthsFromNow: 0, netLossCents: 50 },
+    ]);
+  });
+
   it('returns a single zero point without records', () => {
     expect(cumulativeLossSeries([], '2026-07-15', 6)).toEqual([
       { month: '2026-07', monthsFromNow: 0, netLossCents: 0 },

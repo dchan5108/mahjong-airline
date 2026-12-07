@@ -208,6 +208,7 @@ export interface LossPoint {
 /**
  * 最近 months 個月至今個月，每月月底的累計淨損失（由第一筆紀錄起計）。
  * 窗口不早於第一筆紀錄月份；沒有紀錄時只回傳今個月一點（0）。
+ * 今個月一點計入全部紀錄，確保與首頁累計金額相同。
  */
 export function cumulativeLossSeries(
   records: readonly MahjongRecord[],
@@ -226,7 +227,10 @@ export function cumulativeLossSeries(
   return list.map((month, i) => ({
     month,
     monthsFromNow: i - (list.length - 1),
-    netLossCents: summarize(records.filter((r) => monthOf(r.date) <= month)).netLossCents,
+    // 最後一點（今個月）計入全部紀錄（包括未來日期），與首頁 summarize(records) 一致
+    netLossCents: summarize(
+      i === list.length - 1 ? records : records.filter((r) => monthOf(r.date) <= month),
+    ).netLossCents,
   }));
 }
 

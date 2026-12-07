@@ -492,3 +492,15 @@ select {
   background: var(--color-loss);
   color: var(--text-on-jade);
 }
+
+/* 旅行頁：心儀目的地（A）與未來預測（B）分區 */
+.trips-section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.trips-future {
+  margin-top: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}

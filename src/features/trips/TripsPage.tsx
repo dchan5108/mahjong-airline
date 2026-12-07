@@ -133,14 +133,6 @@ function DestinationCard({
           {c ? t.trips.tripsCount(c.trips.toFixed(TRIPS_DECIMALS)) : '—'}
         </div>
       </div>
-      {c && (
-        <>
-          <div className="progress" aria-hidden="true">
-            <span style={{ width: `${c.progress * 100}%` }} />
-          </div>
-          <div className="muted">{t.trips.gap(formatHKD(c.gapCents))}</div>
-        </>
-      )}
       <div className="actions">
         {!isMain && (
           <button
@@ -177,43 +169,45 @@ export function TripsPage() {
   return (
     <main className="page">
       <h1 className="page-title">{tr.title}</h1>
-      <section className="card">
-        <div className="stat-label">{tr.lost}</div>
-        <div className={`stat-value big ${netLossCents > 0 ? 'loss' : ''}`}>
-          {formatHKD(netLossCents)}
+
+      <section className="trips-section" aria-labelledby="trips-destinations">
+        <div>
+          <h2 id="trips-destinations" className="section-title" style={{ margin: 0 }}>
+            {tr.mine}
+          </h2>
+          <p className="muted" style={{ margin: 0 }}>
+            {tr.independent}
+          </p>
         </div>
-        <div className="muted">{tr.independent}</div>
+        {destinations.length === 0 && editingId !== 'new' && <p className="notice">{tr.empty}</p>}
+        {sortByBudget(destinations).map((d) =>
+          editingId === d.id ? (
+            <DestinationForm key={d.id} editing={d} onDone={close} />
+          ) : (
+            <DestinationCard
+              key={d.id}
+              destination={d}
+              netLossCents={netLossCents}
+              isMain={main?.id === d.id}
+              onEdit={() => setEditingId(d.id)}
+            />
+          ),
+        )}
+        {editingId === 'new' ? (
+          <DestinationForm onDone={close} />
+        ) : (
+          <button type="button" className="btn primary" onClick={() => setEditingId('new')}>
+            {tr.add}
+          </button>
+        )}
+        <p className="muted" style={{ margin: 0 }}>
+          {tr.demoNotice}
+        </p>
       </section>
 
-      <Forecast records={records} destination={main} />
-
-      <h2 className="section-title" style={{ margin: 0 }}>
-        {tr.mine}
-      </h2>
-      {destinations.length === 0 && editingId !== 'new' && <p className="notice">{tr.empty}</p>}
-      {sortByBudget(destinations).map((d) =>
-        editingId === d.id ? (
-          <DestinationForm key={d.id} editing={d} onDone={close} />
-        ) : (
-          <DestinationCard
-            key={d.id}
-            destination={d}
-            netLossCents={netLossCents}
-            isMain={main?.id === d.id}
-            onEdit={() => setEditingId(d.id)}
-          />
-        ),
-      )}
-      {editingId === 'new' ? (
-        <DestinationForm onDone={close} />
-      ) : (
-        <button type="button" className="btn primary" onClick={() => setEditingId('new')}>
-          {tr.add}
-        </button>
-      )}
-      <p className="muted" style={{ margin: 0 }}>
-        {tr.demoNotice}
-      </p>
+      <section className="trips-section trips-future">
+        <Forecast records={records} destination={main} />
+      </section>
     </main>
   );
 }
