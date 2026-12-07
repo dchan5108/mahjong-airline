@@ -23,7 +23,7 @@ interface Props {
   milestones: TripMilestone[];
 }
 
-/** 過去實際（實線）＋未來推算（虛線）累計消失旅費；橫虛線為每程旅費，麻雀牌標示取消點。 */
+/** 過去實際（實線）＋未來推算（虛線）累計淨贊助旅費；橫虛線為每程旅費，麻雀牌標示取消點。 */
 export function ForecastChart({
   history,
   projectedLossCents,

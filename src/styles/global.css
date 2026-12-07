@@ -320,13 +320,26 @@ select {
   outline-offset: 2px;
 }
 
-/* 首頁淨輸贏卡：次於登機證 */
-.net-card .stat-value {
-  font-size: var(--text-md);
+/* 首頁：尊貴贊助人標題（長稱呼可斷行，唔會撐闊版面） */
+.sponsor-title {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
-.net-card .stat-value.big {
+.sponsor-name {
   font-size: var(--text-lg);
+}
+
+/* 首頁：登機證下方狀態句 */
+.home-status {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* 旅行頁目的地卡：機票等值 */
+.ticket-equivalent {
+  flex: none;
+  text-align: right;
 }
 
 .footer-joke {

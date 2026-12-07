@@ -5,10 +5,10 @@ import { t } from '../../content/zh-HK';
 import { useDestinations, useRecords, useSettings } from '../../data/hooks';
 import { repo } from '../../data/repo';
 import {
-  convertToTrips,
   resolveReferenceDestination,
   sortByBudget,
   summarize,
+  ticketEquivalentText,
 } from '../../domain/calc';
 import { formatHKD } from '../../domain/money';
 import type { Destination } from '../../domain/types';
@@ -19,8 +19,6 @@ import {
   validateDestinationForm,
 } from './destinationForm';
 import { Forecast } from './Forecast';
-
-const TRIPS_DECIMALS = 2;
 
 function DestinationForm({ editing, onDone }: { editing?: Destination; onDone: () => void }) {
   const [initial] = useState(() =>
@@ -111,7 +109,7 @@ function DestinationCard({
   isMain: boolean;
   onEdit: () => void;
 }) {
-  const c = convertToTrips(netLossCents, destination.budgetCents);
+  const tickets = ticketEquivalentText(netLossCents, destination.budgetCents);
   const onDelete = () => {
     if (window.confirm(t.trips.deleteConfirm(destination.name)))
       void repo.deleteDestination(destination.id);
@@ -129,8 +127,11 @@ function DestinationCard({
             {t.trips.budget(formatHKD(destination.budgetCents))}
           </div>
         </div>
-        <div className="stat-value loss nowrap">
-          {c ? t.trips.tripsCount(c.trips.toFixed(TRIPS_DECIMALS)) : '—'}
+        <div className="ticket-equivalent">
+          <div className="stat-label">{t.trips.ticketEquivalent}</div>
+          <div className="stat-value loss nowrap" data-testid="ticket-equivalent">
+            {tickets === null ? '—' : t.trips.tickets(tickets)}
+          </div>
         </div>
       </div>
       <div className="actions">

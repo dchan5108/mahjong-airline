@@ -160,7 +160,7 @@ export function parseBackup(json: unknown): ParseResult {
   const referenceDestinationId =
     isId(ref) && destinations.some((d) => d.id === ref) ? ref : undefined;
   const { nickname } = settings;
-  if (nickname !== undefined && !isValidNickname(nickname)) return fail('乘客暱稱格式無效。');
+  if (nickname !== undefined && !isValidNickname(nickname)) return fail('贊助人稱呼格式無效。');
   return {
     ok: true,
     data: {

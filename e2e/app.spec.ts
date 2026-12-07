@@ -3,16 +3,16 @@ import { expect, type Page, test } from '@playwright/test';
 async function checkInTokyo(page: Page) {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: '歡迎登機，或者取消登機。' })).toBeVisible();
-  await page.getByLabel('乘客暱稱（選填）').fill('測試乘客');
+  await page.getByLabel('贊助人稱呼（選填）').fill('測試乘客');
   await page.getByRole('button', { name: '東京', exact: true }).click();
   await page.getByRole('button', { name: '辦理登機' }).click();
-  await expect(page.getByRole('heading', { name: '旅費消失記錄' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '尊貴贊助人 · 測試乘客' })).toBeVisible();
 }
 
 async function skipCheckIn(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: '跳過，直接入閘' }).click();
-  await expect(page.getByRole('heading', { name: '旅費消失記錄' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '尊貴贊助人', exact: true })).toBeVisible();
 }
 
 async function addLoss(page: Page, amount: string) {

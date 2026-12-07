@@ -9,6 +9,7 @@ import {
   recentMonthlyNetLoss,
   resolveReferenceDestination,
   summarize,
+  ticketEquivalentText,
   tripMilestones,
 } from './calc';
 import { dest, rec } from './testFixtures';
@@ -304,5 +305,26 @@ describe('forecastFromHistory', () => {
     expect(r).toMatchObject({ projectedLossCents: 1_200_000, nowTrips: null, endTrips: null });
     expect(r?.plan.items).toEqual([]);
     expect(forecastFromHistory([], '2026-07-15', -1, 6, 800_000)).toBeNull();
+  });
+});
+
+describe('ticketEquivalentText (rounding regression)', () => {
+  it('floors to two decimals at the budget boundaries', () => {
+    expect(ticketEquivalentText(800_000, 800_000)).toBe('1.00'); // 剛好達到票價
+    expect(ticketEquivalentText(799_999, 800_000)).toBe('0.99'); // 低於票價 HK$0.01（舊版顯示 1.00）
+    expect(ticketEquivalentText(800_001, 800_000)).toBe('1.00'); // 超過票價少少
+    expect(ticketEquivalentText(1_392_000, 800_000)).toBe('1.74');
+    expect(ticketEquivalentText(0, 800_000)).toBe('0.00'); // 零淨輸
+  });
+
+  it('avoids floating-point errors', () => {
+    expect(ticketEquivalentText(115, 100)).toBe('1.15'); // 1.15 × 100 用浮點會變 114.99…
+    expect(ticketEquivalentText(29, 100)).toBe('0.29');
+    expect(ticketEquivalentText(1, 3)).toBe('0.33');
+  });
+
+  it('handles invalid input', () => {
+    expect(ticketEquivalentText(100, 0)).toBeNull();
+    expect(ticketEquivalentText(-1, 100)).toBeNull();
   });
 });

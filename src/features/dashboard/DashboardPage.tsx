@@ -2,37 +2,9 @@ import { BoardingPass } from '../../components/BoardingPass';
 import { SettingsIcon } from '../../components/icons';
 import { t } from '../../content/zh-HK';
 import { useDestinations, useRecords, useSettings } from '../../data/hooks';
-import {
-  convertToTrips,
-  filterByRange,
-  resolveReferenceDestination,
-  summarize,
-} from '../../domain/calc';
-import { todayHK } from '../../domain/dates';
+import { convertToTrips, resolveReferenceDestination, summarize } from '../../domain/calc';
 import { formatHKD } from '../../domain/money';
 import { href } from '../../route';
-import { amountClass } from '../log/RecordRow';
-
-function NetStat({
-  label,
-  cents,
-  big = false,
-  testId,
-}: {
-  label: string;
-  cents: number;
-  big?: boolean;
-  testId?: string;
-}) {
-  return (
-    <div className={big ? 'span-all' : undefined}>
-      <div className="stat-label">{label}</div>
-      <div className={`stat-value ${big ? 'big' : ''} ${amountClass(cents)}`} data-testid={testId}>
-        {formatHKD(cents, { signed: true })}
-      </div>
-    </div>
-  );
-}
 
 export function DashboardPage() {
   const records = useRecords();
@@ -41,17 +13,27 @@ export function DashboardPage() {
   if (!records || !destinations || !settings) return <p className="page muted">{t.loading}</p>;
 
   const d = t.dashboard;
-  const today = todayHK();
   const all = summarize(records);
-  const month = summarize(filterByRange(records, 'month', today));
-  const year = summarize(filterByRange(records, 'year', today));
   const main = resolveReferenceDestination(destinations, settings);
   const next = main ? convertToTrips(all.netLossCents, main.budgetCents) : null;
 
   return (
     <main className="page">
       <header className="page-header">
-        <h1 className="page-title">{d.title}</h1>
+        <div>
+          <h1 className="page-title sponsor-title">
+            {d.title}
+            {settings.nickname && (
+              <span className="sponsor-name">
+                {d.titleSeparator}
+                {settings.nickname}
+              </span>
+            )}
+          </h1>
+          <p className="muted" style={{ margin: 0 }}>
+            {d.slogan}
+          </p>
+        </div>
         <a className="icon-btn" href={href('settings')} aria-label={d.settingsLabel}>
           <SettingsIcon />
         </a>
@@ -59,15 +41,10 @@ export function DashboardPage() {
 
       <BoardingPass destination={main} netLossCents={all.netLossCents} />
 
-      <section className="card stat-grid net-card">
-        <NetStat label={d.all} cents={all.netCents} big testId="home-net" />
-        <NetStat label={d.month} cents={month.netCents} />
-        <NetStat label={d.year} cents={year.netCents} />
-        <p className="span-all muted" style={{ margin: 0 }}>
-          {all.netLossCents > 0 ? d.netLossLine : d.netOkLine}
-        </p>
+      <section className="card home-status">
+        <p style={{ margin: 0 }}>{all.netLossCents > 0 ? d.netLossLine : d.netOkLine}</p>
         {main && next && (
-          <p className="span-all muted" style={{ margin: 0 }}>
+          <p className="muted" style={{ margin: 0 }}>
             {d.nextTicket(main.name, formatHKD(next.gapCents))}
           </p>
         )}

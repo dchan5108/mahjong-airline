@@ -88,6 +88,18 @@ export function convertToTrips(netLossCents: Cents, budgetCents: Cents): TripCon
   };
 }
 
+/**
+ * 機票等值，向下取至兩位小數（例如 0.99，唔會四捨五入成 1.00）。
+ * 用整數運算避免浮點誤差：floor(淨損失 × 100 ÷ 預算)。預算無效回傳 null。
+ */
+export function ticketEquivalentText(netLossCents: Cents, budgetCents: Cents): string | null {
+  if (!isValidBudget(budgetCents) || netLossCents < 0) return null;
+  const scaled = netLossCents * 100;
+  if (!Number.isSafeInteger(scaled)) return null;
+  const hundredths = Math.floor(scaled / budgetCents);
+  return `${Math.floor(hundredths / 100)}.${String(hundredths % 100).padStart(2, '0')}`;
+}
+
 export function sortByBudget(destinations: readonly Destination[]): Destination[] {
   return [...destinations].sort(
     (a, b) => a.budgetCents - b.budgetCents || a.name.localeCompare(b.name),
