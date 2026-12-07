@@ -53,7 +53,10 @@ test('check-in, add, edit and delete a record keeps home in sync', async ({ page
   await page.getByRole('link', { name: '旅行' }).click();
   await page.getByLabel('假設每月淨輸（HK$）').fill('2000');
   await expect(page.getByTestId('forecast-total')).toHaveText('HK$24,000');
-  await expect(page.getByTestId('forecast-summary')).toContainText('東京之旅可能再延期 3 次');
+  await expect(page.getByTestId('forecast-summary')).toContainText(
+    '合共取消 3 程東京（而家 0 程）',
+  );
+  await expect(page.getByTestId('forecast-schedule')).toContainText('第 3 程');
 });
 
 test('works offline after first load and keeps data after reload', async ({ page, context }) => {

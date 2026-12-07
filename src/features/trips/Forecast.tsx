@@ -1,12 +1,21 @@
 import { useState } from 'react';
-import { FORECAST_DEFAULT_MONTHS, FORECAST_MONTH_OPTIONS } from '../../config/app';
+import {
+  FORECAST_DEFAULT_MONTHS,
+  FORECAST_HISTORY_MONTHS,
+  FORECAST_MONTH_OPTIONS,
+} from '../../config/app';
 import { t } from '../../content/zh-HK';
-import { convertToTrips, projectLoss, recentMonthlyNetLoss } from '../../domain/calc';
+import { forecastFromHistory, recentMonthlyNetLoss, type TripMilestone } from '../../domain/calc';
 import { todayHK } from '../../domain/dates';
 import { centsToInput, formatHKD, parseAmountToCents } from '../../domain/money';
 import type { Destination, MahjongRecord } from '../../domain/types';
+import { ForecastChart } from './ForecastChart';
 
-const TRIPS_DECIMALS = 2;
+function milestoneWhen(m: TripMilestone): string {
+  const f = t.forecast;
+  if (m.status === 'projected') return f.inMonth(m.monthsFromNow);
+  return m.monthsFromNow === 0 ? f.thisMonth : f.monthsAgo(-m.monthsFromNow);
+}
 
 /** 未來航班取消預測：只在記憶體內計算，不儲存、不計入歷史統計。 */
 export function Forecast({
@@ -17,25 +26,27 @@ export function Forecast({
   destination: Destination | null;
 }) {
   const f = t.forecast;
-  const history = recentMonthlyNetLoss(records, todayHK());
+  const today = todayHK();
+  const average = recentMonthlyNetLoss(records, today);
   const [amount, setAmount] = useState(() =>
-    history.status === 'ok' && history.averageNetLossCents > 0
-      ? centsToInput(history.averageNetLossCents)
+    average.status === 'ok' && average.averageNetLossCents > 0
+      ? centsToInput(average.averageNetLossCents)
       : '',
   );
   const [months, setMonths] = useState<number>(FORECAST_DEFAULT_MONTHS);
 
-  const isEmpty = amount.trim() === '';
-  const monthly = isEmpty ? 0 : parseAmountToCents(amount);
-  const total = monthly === null ? null : projectLoss(monthly, months);
-  const conversion =
-    total !== null && destination ? convertToTrips(total, destination.budgetCents) : null;
+  const monthly = amount.trim() === '' ? 0 : parseAmountToCents(amount);
+  const result =
+    monthly === null
+      ? null
+      : forecastFromHistory(records, today, monthly, months, destination?.budgetCents ?? null);
 
   let summary: string;
-  if (total === null) summary = f.invalid;
-  else if (total === 0) summary = f.zeroSummary;
-  else if (!destination || !conversion) summary = f.noDestination;
-  else summary = f.summary(months, formatHKD(total), conversion.fullTrips, destination.name);
+  if (!result) summary = f.invalid;
+  else if (!destination || result.endTrips === null || result.nowTrips === null)
+    summary = f.noDestination;
+  else if (monthly === 0) summary = f.zeroSummary;
+  else summary = f.summary(result.endTrips, result.nowTrips, destination.name);
 
   return (
     <section className="card form forecast" aria-label={f.title}>
@@ -54,21 +65,22 @@ export function Forecast({
           onChange={(e) => setAmount(e.target.value)}
         />
       </label>
-      {history.status === 'ok' ? (
+      {average.status === 'ok' ? (
         <button
           type="button"
           className="link"
-          onClick={() => setAmount(centsToInput(history.averageNetLossCents))}
+          onClick={() => setAmount(centsToInput(average.averageNetLossCents))}
         >
           {f.historyButton(
-            formatHKD(history.averageNetLossCents),
-            history.fromMonth,
-            history.toMonth,
+            FORECAST_HISTORY_MONTHS,
+            formatHKD(average.averageNetLossCents),
+            average.fromMonth,
+            average.toMonth,
           )}
         </button>
       ) : (
         <p className="muted" style={{ margin: 0 }}>
-          {f.noHistory}
+          {f.noHistory(FORECAST_HISTORY_MONTHS)}
         </p>
       )}
       <fieldset className="segmented" aria-label={f.monthsLabel}>
@@ -78,30 +90,70 @@ export function Forecast({
           </button>
         ))}
       </fieldset>
-      {!isEmpty && total !== null && (
-        <div className="stat-grid">
-          <div>
-            <div className="stat-label">{f.total}</div>
-            <div className="stat-value loss" data-testid="forecast-total">
-              {formatHKD(total)}
-            </div>
+
+      {result && monthly !== null && (
+        <>
+          <div className="forecast-hero">
+            <span className="stat-label">{f.totalLabel(months)}</span>
+            <span className="forecast-total loss" data-testid="forecast-total">
+              {formatHKD(result.projectedLossCents)}
+            </span>
+            <span className="forecast-summary" data-testid="forecast-summary">
+              {summary}
+            </span>
           </div>
-          {destination && conversion && (
-            <div>
-              <div className="stat-label">{f.equivalent(destination.name)}</div>
-              <div className="stat-value">
-                {t.trips.tripsCount(conversion.trips.toFixed(TRIPS_DECIMALS))}
-              </div>
-              <div className="muted">
-                {f.full} {t.pass.times(conversion.fullTrips)}
-              </div>
-            </div>
+          <ForecastChart
+            history={result.history}
+            projectedLossCents={result.projectedLossCents}
+            monthlyNetLossCents={monthly}
+            months={months}
+            budgetCents={destination?.budgetCents ?? null}
+            milestones={result.plan.items}
+          />
+          <div className="forecast-legend" aria-hidden="true">
+            {result.history.length > 1 && (
+              <span>
+                <i className="solid" />
+                {f.legendActual}
+              </span>
+            )}
+            <span>
+              <i className="dashed" />
+              {f.legendProjected}
+            </span>
+            {destination && <span>{f.legendBudget}</span>}
+          </div>
+          {destination && (
+            <>
+              {result.plan.items.length > 0 ? (
+                <ul className="forecast-schedule" data-testid="forecast-schedule">
+                  {result.plan.items.map((m) => (
+                    <li key={m.trip}>
+                      <span className="trip">{f.trip(m.trip)}</span>
+                      <span className="when">{milestoneWhen(m)}</span>
+                      <span className={`chip-status ${m.status}`}>{f.status[m.status]}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted" style={{ margin: 0 }}>
+                  {f.noTrips}
+                </p>
+              )}
+              {(result.plan.earlierCancelled > 0 || result.plan.more > 0) && (
+                <p className="muted" style={{ margin: 0 }}>
+                  {result.plan.earlierCancelled > 0 &&
+                    f.earlierCancelled(result.plan.earlierCancelled)}
+                  {result.plan.more > 0 && f.more(result.plan.more)}
+                </p>
+              )}
+            </>
           )}
-        </div>
+        </>
       )}
-      {!isEmpty && (
-        <p className="pass-joke" style={{ margin: 0 }} data-testid="forecast-summary">
-          {summary}
+      {!result && (
+        <p className="error" role="alert">
+          {f.invalid}
         </p>
       )}
       <p className="muted" style={{ margin: 0 }}>

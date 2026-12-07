@@ -1,4 +1,4 @@
-import { FORECAST_HISTORY_MONTHS } from '../config/app';
+import { FORECAST_HISTORY_MONTHS, FORECAST_MAX_MILESTONES } from '../config/app';
 import { addMonths, monthOf, monthsBetween, yearOf } from './dates';
 import type { Cents, Destination, ISODate, MahjongRecord, Settings } from './types';
 
@@ -166,8 +166,8 @@ export type HistoryAverage =
   | { status: 'ok'; averageNetLossCents: Cents; fromMonth: string; toMonth: string };
 
 /**
- * 最近三個完整香港日曆月份（不含今個月）的平均每月淨損失。
- * 先合計三個月的總輸及總贏，再平均；最低為 0。沒有紀錄的月份以 0 計。
+ * 最近 FORECAST_HISTORY_MONTHS 個完整香港日曆月份（不含今個月）的平均每月淨損失。
+ * 先合計該段時間的總輸及總贏，再平均；最低為 0。沒有紀錄的月份以 0 計。
  * 只有最早紀錄不遲於該段時間第一日，才算有足夠歷史。
  */
 export function recentMonthlyNetLoss(
@@ -194,5 +194,139 @@ export function recentMonthlyNetLoss(
     ),
     fromMonth,
     toMonth,
+  };
+}
+
+export interface LossPoint {
+  month: string;
+  /** 相對今個月：-1 = 上個月，0 = 今個月 */
+  monthsFromNow: number;
+  /** 該月月底（今個月即至今）的累計淨損失，最低為 0 */
+  netLossCents: Cents;
+}
+
+/**
+ * 最近 months 個月至今個月，每月月底的累計淨損失（由第一筆紀錄起計）。
+ * 窗口不早於第一筆紀錄月份；沒有紀錄時只回傳今個月一點（0）。
+ */
+export function cumulativeLossSeries(
+  records: readonly MahjongRecord[],
+  today: ISODate,
+  months: number = FORECAST_HISTORY_MONTHS,
+): LossPoint[] {
+  const thisMonth = monthOf(today);
+  const earliest = records.reduce<string | null>(
+    (min, r) => (min === null || r.date < min ? r.date : min),
+    null,
+  );
+  let start = addMonths(thisMonth, -months);
+  if (earliest === null || monthOf(earliest) > thisMonth) start = thisMonth;
+  else if (monthOf(earliest) > start) start = monthOf(earliest);
+  const list = monthsBetween(start, thisMonth);
+  return list.map((month, i) => ({
+    month,
+    monthsFromNow: i - (list.length - 1),
+    netLossCents: summarize(records.filter((r) => monthOf(r.date) <= month)).netLossCents,
+  }));
+}
+
+export interface TripMilestone {
+  trip: number;
+  status: 'cancelled' | 'projected';
+  /** 取消發生（或預計發生）的月份，相對今個月 */
+  monthsFromNow: number;
+}
+
+export interface MilestonePlan {
+  /** 窗口之前已取消、無法定位月份的旅行數 */
+  earlierCancelled: number;
+  items: TripMilestone[];
+  /** 超出顯示上限而未列出的旅行數 */
+  more: number;
+}
+
+/**
+ * 每程旅行（累計淨損失達 n × 預算）的取消月份。
+ * 已取消：取窗口內最後一次由低於升至達到該金額的月份。
+ * 預計：由目前累計金額起，每月加 monthlyNetLossCents，推算 months 個月。
+ */
+export function tripMilestones(
+  history: readonly LossPoint[],
+  monthlyNetLossCents: Cents,
+  months: number,
+  budgetCents: Cents,
+): MilestonePlan {
+  const current = history.at(-1)?.netLossCents ?? 0;
+  if (!isValidBudget(budgetCents) || history.length === 0) {
+    return { earlierCancelled: 0, items: [], more: 0 };
+  }
+  const done = Math.floor(current / budgetCents);
+  const lowest = Math.min(...history.map((p) => p.netLossCents));
+  const earlierCancelled = Math.min(done, Math.floor(lowest / budgetCents));
+  const added = monthlyNetLossCents > 0 ? projectLoss(monthlyNetLossCents, months) : 0;
+  const totalTrips = added === null ? done : Math.floor((current + added) / budgetCents);
+
+  const items: TripMilestone[] = [];
+  for (
+    let k = earlierCancelled + 1;
+    k <= totalTrips && items.length < FORECAST_MAX_MILESTONES;
+    k++
+  ) {
+    const target = k * budgetCents;
+    if (k <= done) {
+      let month = 0;
+      for (let i = 1; i < history.length; i++) {
+        const prev = history[i - 1];
+        const point = history[i];
+        if (prev && point && prev.netLossCents < target && point.netLossCents >= target) {
+          month = point.monthsFromNow;
+        }
+      }
+      items.push({ trip: k, status: 'cancelled', monthsFromNow: month });
+    } else {
+      const monthsFromNow = Math.ceil((target - current) / monthlyNetLossCents);
+      items.push({ trip: k, status: 'projected', monthsFromNow });
+    }
+  }
+  return { earlierCancelled, items, more: totalTrips - earlierCancelled - items.length };
+}
+
+export interface ForecastResult {
+  history: LossPoint[];
+  currentLossCents: Cents;
+  /** 目前累計 + 每月金額 × 月數 */
+  projectedLossCents: Cents;
+  /** 目的地無效時為 null */
+  nowTrips: number | null;
+  endTrips: number | null;
+  plan: MilestonePlan;
+}
+
+/** 未來航班取消預測：過去實際累計 + 未來推算。金額超出範圍時回傳 null。 */
+export function forecastFromHistory(
+  records: readonly MahjongRecord[],
+  today: ISODate,
+  monthlyNetLossCents: Cents,
+  months: number,
+  budgetCents: Cents | null,
+): ForecastResult | null {
+  const added = projectLoss(monthlyNetLossCents, months);
+  if (added === null) return null;
+  const history = cumulativeLossSeries(records, today);
+  const currentLossCents = history.at(-1)?.netLossCents ?? 0;
+  const projectedLossCents = currentLossCents + added;
+  if (!Number.isSafeInteger(projectedLossCents)) return null;
+  const now = budgetCents === null ? null : convertToTrips(currentLossCents, budgetCents);
+  const endConv = budgetCents === null ? null : convertToTrips(projectedLossCents, budgetCents);
+  return {
+    history,
+    currentLossCents,
+    projectedLossCents,
+    nowTrips: now?.fullTrips ?? null,
+    endTrips: endConv?.fullTrips ?? null,
+    plan:
+      budgetCents === null
+        ? { earlierCancelled: 0, items: [], more: 0 }
+        : tripMilestones(history, monthlyNetLossCents, months, budgetCents),
   };
 }

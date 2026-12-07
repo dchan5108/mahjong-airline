@@ -12,10 +12,29 @@ const TILE_TEXT: Record<Exclude<TileFace, 'white'>, { char: string; color: strin
 };
 
 /** 立體麻雀牌：底層綠色牌背向下偏移，形成厚度。 */
-export function MahjongTile({ face, height = 58 }: { face: TileFace; height?: number }) {
+export function MahjongTile({
+  face,
+  height = 58,
+  x,
+  y,
+}: {
+  face: TileFace;
+  height?: number;
+  /** 嵌入其他 SVG（例如預測圖）時的位置 */
+  x?: number;
+  y?: number;
+}) {
   const width = (height * 40) / 58;
   return (
-    <svg width={width} height={height} viewBox="0 0 40 58" aria-hidden="true" focusable="false">
+    <svg
+      x={x}
+      y={y}
+      width={width}
+      height={height}
+      viewBox="0 0 40 58"
+      aria-hidden="true"
+      focusable="false"
+    >
       <rect x="1" y="6" width="38" height="51" rx="7" fill="var(--tile-back)" />
       <rect
         x="1"

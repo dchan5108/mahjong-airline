@@ -150,23 +150,36 @@ export const t = {
     tag: 'FORECAST · 推算，唔係實際紀錄',
     title: '未來航班取消預測',
     monthly: '假設每月淨輸（HK$）',
-    historyButton: (amount: string, from: string, to: string) =>
-      `用最近三個完整月份平均：${amount}（${from}–${to}）`,
-    noHistory: '記錄未夠三個完整月份，請自行輸入假設金額。',
+    historyButton: (months: number, amount: string, from: string, to: string) =>
+      `用最近 ${months} 個完整月份平均：${amount}（${from}–${to}）`,
+    noHistory: (months: number) => `記錄未夠 ${months} 個完整月份，請自行輸入假設金額。`,
     months: (n: number) => `${n} 個月`,
     monthsLabel: '推算月數',
-    total: '預計累計損失',
-    equivalent: (name: string) => `相當於${name}`,
-    full: '完整旅行',
-    summary: (months: number, amount: string, trips: number, name: string) =>
-      trips >= 1
-        ? `根據目前飛行速度，${months} 個月後會累積 ${amount}，你嘅${name}之旅可能再延期 ${trips} 次。`
-        : `${months} 個月後會累積 ${amount}，仲未夠一程${name}。旅行基金暫時鬆一口氣。`,
-    zeroSummary: '假設冇淨輸，暫時未有航班取消，旅行基金表示欣慰。',
+    totalLabel: (months: number) => `照目前速度，${months} 個月後累計消失`,
+    summary: (total: number, now: number, name: string) =>
+      total >= 1
+        ? `＝ 合共取消 ${total} 程${name}（而家 ${now} 程）`
+        : `仲未夠一程${name}，旅行基金暫時鬆一口氣。`,
+    zeroSummary: '假設冇淨輸，暫時冇新航班取消，旅行基金表示欣慰。',
     noDestination: '揀咗登機證目的地之後，會換算成旅行次數。',
     invalid: '請輸入有效金額。',
-    disclaimer:
-      '只係情境推算，唔代表一定會發生，亦唔會計入歷史統計。準確度取決於你有冇齊齊整整記帳；冇紀錄嘅月份當 0 計，唔代表嗰個月冇打牌。',
+    chartLabel: '累計消失旅費：過去實際及未來推算',
+    legendActual: '實際',
+    legendProjected: '推算',
+    legendBudget: '橫虛線＝每程旅費',
+    axisPast: (n: number) => `${n} 個月前`,
+    axisNow: '今日',
+    axisEnd: (n: number) => `${n} 個月後`,
+    budgetLine: (trip: number, amount: string) => `第${trip}程 ${amount}`,
+    trip: (n: number) => `第 ${n} 程`,
+    monthsAgo: (n: number) => `${n} 個月前`,
+    thisMonth: '今個月',
+    inMonth: (n: number) => `第 ${n} 個月`,
+    status: { cancelled: 'CANCELLED', projected: '預計取消' },
+    earlierCancelled: (n: number) => `另有 ${n} 程喺更早之前已取消。`,
+    more: (n: number) => `之後仲有 ${n} 程。`,
+    noTrips: '推算期內未有航班取消。',
+    disclaimer: '情境推算，唔計入紀錄。準確度取決於有冇齊齊整整記帳；冇紀錄嘅月份當 0 計。',
   },
 
   settings: {
