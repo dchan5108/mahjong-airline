@@ -517,3 +517,14 @@ select {
   padding-top: var(--space-5);
   border-top: 1px solid var(--color-border);
 }
+
+.chip-status.breakeven,
+.chip-status.earn {
+  border-color: var(--color-win);
+  color: var(--color-win);
+}
+
+.chip-status.earn {
+  background: var(--color-win);
+  color: var(--text-on-jade);
+}

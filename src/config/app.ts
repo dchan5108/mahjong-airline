@@ -17,8 +17,9 @@ export const RECENT_RECORDS_COUNT = 5;
 export const ORIGIN_AIRPORT = 'HKG';
 
 /** 未來航班取消預測 */
-export const FORECAST_MONTH_OPTIONS = [3, 6, 12] as const;
-export const FORECAST_DEFAULT_MONTHS = 12;
+/** 推算月數按下一個里程碑自動計，限於以下範圍 */
+export const FORECAST_MIN_MONTHS = 12;
+export const FORECAST_MAX_MONTHS = 60;
 export const FORECAST_HISTORY_MONTHS = 6;
 /** 預測時間表最多列出幾程 */
 export const FORECAST_MAX_MILESTONES = 6;

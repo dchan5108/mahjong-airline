@@ -47,10 +47,13 @@ IndexedDB → hooks.useLiveQuery → feature 頁面 → domain/calc 計算 → �
 - 旅行換算 = 淨損失 ÷ 預算；各目的地獨立，不可加總；預算無效回傳 `null`。
 - 日期：`'YYYY-MM-DD'` 香港日曆日字串；「今日」以 `Asia/Hong_Kong` 計算。
 - 登機證目的地被刪除 → 預算最低的有效目的地 → 都冇則 empty state。
-- 未來預測：目前累計淨損失 + 假設每月淨輸 × 3／6／12 個月（`forecastFromHistory`），
-  只在記憶體計算，不儲存、不計入統計。圖表實線 = 最近 6 個月每月月底累計淨損失
-  （`cumulativeLossSeries`），虛線 = 推算；取消時間表由 `tripMilestones` 計算。
-  歷史參考 = 最近 6 個完整香港月份（不含今個月）總輸減總贏 ÷ 6，最低 0；
+- 未來預測：以「累計淨贊助」（輸為正、贏為負，只用於預測）計算，`forecastFromHistory`
+  ＝ 目前累計 + 假設每月淨輸／淨贏 × 推算月數；只在記憶體計算，不儲存、不計入統計，
+  首頁仍顯示 max(0, …)。推算月數由 `forecastOutlook` 直接計出下一個里程碑（取消下一程、
+  回本、賺到一程）後由 `forecastHorizon` 決定（向上取至 6 個月倍數，12–60 個月）。
+  圖表實線 = 最近 6 個月每月月底累計淨贊助（`cumulativeBalanceSeries`），虛線 = 推算；
+  里程碑時間表由 `tripMilestones` 計算；`cancellationShift` 比較歷史平均計延遲／提早月數。
+  歷史參考 = 最近 6 個完整香港月份（不含今個月）總輸減總贏 ÷ 6（淨贏為負）；
   最早紀錄須不遲於該段第一日，否則視為歷史不足。
 
 ## IndexedDB schema（Dexie version 2）

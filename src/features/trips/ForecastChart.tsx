@@ -1,6 +1,6 @@
-import { MahjongTile } from '../../components/TicketArt';
+import { MahjongTile, type TileFace } from '../../components/TicketArt';
 import { t } from '../../content/zh-HK';
-import type { LossPoint, TripMilestone } from '../../domain/calc';
+import type { BalancePoint, TripMilestone } from '../../domain/calc';
 import { formatHKD } from '../../domain/money';
 import type { Cents } from '../../domain/types';
 
@@ -14,57 +14,85 @@ const TILE_HEIGHT = 18;
 const LABEL_FONT = 11;
 
 interface Props {
-  history: LossPoint[];
-  /** 推算期末累計淨損失（由 calc 計） */
-  projectedLossCents: Cents;
-  monthlyNetLossCents: Cents;
+  history: BalancePoint[];
+  /** 推算期末累計淨贊助（由 calc 計，可為負） */
+  projectedCents: Cents;
+  monthlyCents: Cents;
   months: number;
   budgetCents: Cents | null;
   milestones: TripMilestone[];
 }
 
-/** 過去實際（實線）＋未來推算（虛線）累計淨贊助旅費；橫虛線為每程旅費，麻雀牌標示取消點。 */
+/** 里程碑所在嘅累計淨贊助水平 */
+function milestoneLevel(m: TripMilestone, budgetCents: Cents): Cents {
+  if (m.status === 'breakeven') return 0;
+  return (m.status === 'earn' ? -m.trip : m.trip) * budgetCents;
+}
+
+const MARK_FACE: Record<TripMilestone['status'], TileFace> = {
+  cancelled: 'red',
+  projected: 'red',
+  breakeven: 'white',
+  earn: 'green',
+};
+
+/**
+ * 過去實際（實線）＋未來推算（虛線）累計淨贊助旅費；零線以上每程旅費為取消點（中），
+ * 零線以下為贏錢賺返嘅旅費（發），回本為白板。
+ */
 export function ForecastChart({
   history,
-  projectedLossCents,
-  monthlyNetLossCents,
+  projectedCents,
+  monthlyCents,
   months,
   budgetCents,
   milestones,
 }: Props) {
   const f = t.forecast;
-  const current = history.at(-1)?.netLossCents ?? 0;
-  const end = projectedLossCents;
+  const current = history.at(-1)?.balanceCents ?? 0;
+  const end = projectedCents;
   const xMin = history[0]?.monthsFromNow ?? 0;
-  const yMax =
-    Math.max(1, end, budgetCents ?? 0, ...history.map((p) => p.netLossCents)) * Y_HEADROOM;
+  const values = [0, end, ...history.map((p) => p.balanceCents)];
+  const rawMax = Math.max(...values, end >= 0 || current > 0 ? (budgetCents ?? 0) : 0);
+  const rawMin = Math.min(...values, end < 0 ? -(budgetCents ?? 0) : 0);
+  const pad = Math.max(1, rawMax - rawMin) * (Y_HEADROOM - 1);
+  const yMax = rawMax + pad;
+  const yMin = rawMin < 0 ? rawMin - pad : 0;
   const x = (m: number) => PAD.left + ((m - xMin) / (months - xMin)) * (W - PAD.left - PAD.right);
-  const y = (cents: number) => PAD.top + (1 - cents / yMax) * (H - PAD.top - PAD.bottom);
+  const y = (cents: number) =>
+    PAD.top + ((yMax - cents) / (yMax - yMin)) * (H - PAD.top - PAD.bottom);
 
-  /** 取消點嘅 x：已取消用窗口內最後一次升穿嘅線段插值；推算用每月金額直接計。 */
+  /** 里程碑嘅 x：已取消用窗口內最後一次升穿嘅線段插值；推算用每月金額直接計。 */
   const crossX = (m: TripMilestone, target: number): number => {
-    if (m.status === 'projected') return (target - current) / monthlyNetLossCents;
+    if (m.status !== 'cancelled') return (target - current) / monthlyCents;
     for (let i = history.length - 1; i > 0; i--) {
       const a = history[i - 1];
       const b = history[i];
-      if (a && b && a.netLossCents < target && b.netLossCents >= target) {
-        return a.monthsFromNow + (target - a.netLossCents) / (b.netLossCents - a.netLossCents);
+      if (a && b && a.balanceCents < target && b.balanceCents >= target) {
+        return a.monthsFromNow + (target - a.balanceCents) / (b.balanceCents - a.balanceCents);
       }
     }
     return m.monthsFromNow;
   };
   const marks = budgetCents
     ? milestones.map((m) => {
-        const target = m.trip * budgetCents;
+        const target = milestoneLevel(m, budgetCents);
         return { ...m, cx: x(crossX(m, target)), cy: y(target) };
       })
     : [];
 
-  const lineCount = budgetCents ? Math.floor(yMax / budgetCents) : 0;
-  const lineTrips =
-    lineCount <= MAX_BUDGET_LINES
-      ? Array.from({ length: lineCount }, (_, i) => i + 1)
-      : marks.map((m) => m.trip);
+  /** 每程旅費刻度線：正數＝取消第 n 程，負數＝賺第 n 程 */
+  const up = budgetCents ? Math.floor(yMax / budgetCents) : 0;
+  const down = budgetCents ? Math.floor(-yMin / budgetCents) : 0;
+  const levels =
+    up + down <= MAX_BUDGET_LINES
+      ? [
+          ...Array.from({ length: up }, (_, i) => i + 1),
+          ...Array.from({ length: down }, (_, i) => -(i + 1)),
+        ]
+      : marks
+          .filter((m) => m.status !== 'breakeven')
+          .map((m) => (m.status === 'earn' ? -m.trip : m.trip));
 
   return (
     <svg
@@ -75,13 +103,16 @@ export function ForecastChart({
       className="forecast-chart"
     >
       {budgetCents &&
-        lineTrips.map((trip) => {
-          const cy = y(trip * budgetCents);
-          const mark = marks.find((m) => m.trip === trip);
+        levels.map((level) => {
+          const cy = y(level * budgetCents);
+          const mark = marks.find(
+            (m) =>
+              m.status !== 'breakeven' && milestoneLevel(m, budgetCents) === level * budgetCents,
+          );
           // 標籤放喺離取消點較遠嗰邊，避免同線或麻雀牌重疊
           const right = mark ? mark.cx < W / 2 : false;
           return (
-            <g key={trip}>
+            <g key={level}>
               <line
                 x1={PAD.left}
                 x2={W - PAD.right}
@@ -97,7 +128,9 @@ export function ForecastChart({
                 fill="var(--text-secondary)"
                 textAnchor={right ? 'end' : 'start'}
               >
-                {f.budgetLine(trip, formatHKD(trip * budgetCents))}
+                {level > 0
+                  ? f.budgetLine(level, formatHKD(level * budgetCents))
+                  : f.earnLine(-level, formatHKD(-level * budgetCents))}
               </text>
             </g>
           );
@@ -109,12 +142,12 @@ export function ForecastChart({
             x1={x(0)}
             x2={x(0)}
             y1={PAD.top}
-            y2={y(0)}
+            y2={y(yMin)}
             stroke="var(--text-secondary)"
             opacity={0.35}
           />
           <polyline
-            points={history.map((p) => `${x(p.monthsFromNow)},${y(p.netLossCents)}`).join(' ')}
+            points={history.map((p) => `${x(p.monthsFromNow)},${y(p.balanceCents)}`).join(' ')}
             fill="none"
             stroke="var(--color-felt)"
             strokeWidth={2.5}
@@ -133,9 +166,9 @@ export function ForecastChart({
         strokeLinecap="round"
       />
       {marks.map((m) => (
-        <g key={m.trip} opacity={m.status === 'projected' ? 0.65 : 1}>
+        <g key={`${m.status}-${m.trip}`} opacity={m.status === 'cancelled' ? 1 : 0.65}>
           <MahjongTile
-            face="red"
+            face={MARK_FACE[m.status]}
             height={TILE_HEIGHT}
             x={m.cx - (TILE_HEIGHT * 40) / 58 / 2}
             y={m.cy - TILE_HEIGHT / 2}

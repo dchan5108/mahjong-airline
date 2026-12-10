@@ -1,4 +1,9 @@
-import { FORECAST_HISTORY_MONTHS, FORECAST_MAX_MILESTONES } from '../config/app';
+import {
+  FORECAST_HISTORY_MONTHS,
+  FORECAST_MAX_MILESTONES,
+  FORECAST_MAX_MONTHS,
+  FORECAST_MIN_MONTHS,
+} from '../config/app';
 import { addMonths, monthOf, monthsBetween, yearOf } from './dates';
 import type { Cents, Destination, ISODate, MahjongRecord, Settings } from './types';
 
@@ -166,23 +171,30 @@ export function signedAmount(record: MahjongRecord): Cents {
 }
 
 /* ---------- 未來航班取消預測（情境推算，不寫入任何資料） ---------- */
+// 預測內金額一律以「累計淨贊助」表示：輸為正、贏為負（負數＝贏錢賺返旅費）。
 
-/** 假設每月淨輸金額 × 月數。結果超出 safe integer 時回傳 null。 */
-export function projectLoss(monthlyNetLossCents: Cents, months: number): Cents | null {
-  const total = monthlyNetLossCents * months;
-  return monthlyNetLossCents >= 0 && Number.isSafeInteger(total) ? total : null;
+/** 每月淨贊助 × 月數（可為負）。結果超出 safe integer 時回傳 null。 */
+export function projectNet(monthlyCents: Cents, months: number): Cents | null {
+  const total = monthlyCents * months;
+  return Number.isSafeInteger(monthlyCents) && Number.isSafeInteger(total) ? total : null;
 }
 
 export type HistoryAverage =
   | { status: 'insufficient' }
-  | { status: 'ok'; averageNetLossCents: Cents; fromMonth: string; toMonth: string };
+  | {
+      status: 'ok';
+      /** 每月平均淨贊助：正數＝淨輸，負數＝淨贏 */
+      averageMonthlyCents: Cents;
+      fromMonth: string;
+      toMonth: string;
+    };
 
 /**
- * 最近 FORECAST_HISTORY_MONTHS 個完整香港日曆月份（不含今個月）的平均每月淨損失。
- * 先合計該段時間的總輸及總贏，再平均；最低為 0。沒有紀錄的月份以 0 計。
+ * 最近 FORECAST_HISTORY_MONTHS 個完整香港日曆月份（不含今個月）的平均每月淨贊助。
+ * 先合計該段時間的總輸及總贏，再平均；淨贏為負數。沒有紀錄的月份以 0 計。
  * 只有最早紀錄不遲於該段時間第一日，才算有足夠歷史。
  */
-export function recentMonthlyNetLoss(
+export function recentMonthlyNet(
   records: readonly MahjongRecord[],
   today: ISODate,
 ): HistoryAverage {
@@ -200,33 +212,31 @@ export function recentMonthlyNetLoss(
   const { totalLossCents, totalWinCents } = summarize(window);
   return {
     status: 'ok',
-    averageNetLossCents: Math.max(
-      0,
-      Math.round((totalLossCents - totalWinCents) / FORECAST_HISTORY_MONTHS),
-    ),
+    averageMonthlyCents:
+      Math.round((totalLossCents - totalWinCents) / FORECAST_HISTORY_MONTHS) || 0,
     fromMonth,
     toMonth,
   };
 }
 
-export interface LossPoint {
+export interface BalancePoint {
   month: string;
   /** 相對今個月：-1 = 上個月，0 = 今個月 */
   monthsFromNow: number;
-  /** 該月月底（今個月即至今）的累計淨損失，最低為 0 */
-  netLossCents: Cents;
+  /** 該月月底（今個月即至今）的累計淨贊助：輸為正、贏為負 */
+  balanceCents: Cents;
 }
 
 /**
- * 最近 months 個月至今個月，每月月底的累計淨損失（由第一筆紀錄起計）。
+ * 最近 months 個月至今個月，每月月底的累計淨贊助（由第一筆紀錄起計，可為負）。
  * 窗口不早於第一筆紀錄月份；沒有紀錄時只回傳今個月一點（0）。
- * 今個月一點計入全部紀錄，確保與首頁累計金額相同。
+ * 今個月一點計入全部紀錄；取 max(0, …) 即等於首頁累計金額。
  */
-export function cumulativeLossSeries(
+export function cumulativeBalanceSeries(
   records: readonly MahjongRecord[],
   today: ISODate,
   months: number = FORECAST_HISTORY_MONTHS,
-): LossPoint[] {
+): BalancePoint[] {
   const thisMonth = monthOf(today);
   const earliest = records.reduce<string | null>(
     (min, r) => (min === null || r.date < min ? r.date : min),
@@ -240,16 +250,18 @@ export function cumulativeLossSeries(
     month,
     monthsFromNow: i - (list.length - 1),
     // 最後一點（今個月）計入全部紀錄（包括未來日期），與首頁 summarize(records) 一致
-    netLossCents: summarize(
-      i === list.length - 1 ? records : records.filter((r) => monthOf(r.date) <= month),
-    ).netLossCents,
+    balanceCents:
+      -summarize(i === list.length - 1 ? records : records.filter((r) => monthOf(r.date) <= month))
+        .netCents || 0,
   }));
 }
 
 export interface TripMilestone {
+  /** 第幾程（取消或賺到）；回本為 0 */
   trip: number;
-  status: 'cancelled' | 'projected';
-  /** 取消發生（或預計發生）的月份，相對今個月 */
+  /** cancelled＝已取消；projected＝預計取消；breakeven＝回本；earn＝賺到一程旅費 */
+  status: 'cancelled' | 'projected' | 'breakeven' | 'earn';
+  /** 發生（或預計發生）的月份，相對今個月 */
   monthsFromNow: number;
 }
 
@@ -257,92 +269,190 @@ export interface MilestonePlan {
   /** 窗口之前已取消、無法定位月份的旅行數 */
   earlierCancelled: number;
   items: TripMilestone[];
-  /** 超出顯示上限而未列出的旅行數 */
+  /** 超出顯示上限而未列出的里程碑數 */
   more: number;
 }
 
+/** 由 current 起每月加 monthlyCents，首次達到 target 的月數；方向不對時 null。 */
+function monthsToReach(current: Cents, monthlyCents: Cents, target: Cents): number | null {
+  const gap = target - current;
+  if (gap === 0) return 0;
+  if (monthlyCents === 0 || Math.sign(gap) !== Math.sign(monthlyCents)) return null;
+  return Math.ceil(gap / monthlyCents);
+}
+
+/** 目前已取消（淨輸達 n × 預算）程數 */
+function cancelledCount(balance: Cents, budgetCents: Cents): number {
+  return Math.floor(Math.max(0, balance) / budgetCents);
+}
+
+/** 目前已賺（淨贏達 n × 預算）程數 */
+function earnedCount(balance: Cents, budgetCents: Cents): number {
+  return Math.floor(Math.max(0, -balance) / budgetCents);
+}
+
 /**
- * 每程旅行（累計淨損失達 n × 預算）的取消月份。
- * 已取消：取窗口內最後一次由低於升至達到該金額的月份。
- * 預計：由目前累計金額起，每月加 monthlyNetLossCents，推算 months 個月。
+ * 預測期內的里程碑。
+ * 已取消：取窗口內最後一次由低於升至達到 n × 預算的月份。
+ * 淨輸：預計取消下一程；淨贏：先回本（累計淨贊助回到 0），再每贏夠一程預算賺到一程。
  */
 export function tripMilestones(
-  history: readonly LossPoint[],
-  monthlyNetLossCents: Cents,
+  history: readonly BalancePoint[],
+  monthlyCents: Cents,
   months: number,
   budgetCents: Cents,
 ): MilestonePlan {
-  const current = history.at(-1)?.netLossCents ?? 0;
+  const current = history.at(-1)?.balanceCents ?? 0;
   if (!isValidBudget(budgetCents) || history.length === 0) {
     return { earlierCancelled: 0, items: [], more: 0 };
   }
-  const done = Math.floor(current / budgetCents);
-  const lowest = Math.min(...history.map((p) => p.netLossCents));
-  const earlierCancelled = Math.min(done, Math.floor(lowest / budgetCents));
-  const added = monthlyNetLossCents > 0 ? projectLoss(monthlyNetLossCents, months) : 0;
-  const totalTrips = added === null ? done : Math.floor((current + added) / budgetCents);
+  const done = cancelledCount(current, budgetCents);
+  const lowest = Math.min(...history.map((p) => p.balanceCents));
+  const earlierCancelled = Math.min(done, cancelledCount(lowest, budgetCents));
+  const end = current + (projectNet(monthlyCents, months) ?? 0);
 
   const items: TripMilestone[] = [];
-  for (
-    let k = earlierCancelled + 1;
-    k <= totalTrips && items.length < FORECAST_MAX_MILESTONES;
-    k++
-  ) {
+  let total = done - earlierCancelled;
+  for (let k = earlierCancelled + 1; k <= done && items.length < FORECAST_MAX_MILESTONES; k++) {
     const target = k * budgetCents;
-    if (k <= done) {
-      let month = 0;
-      for (let i = 1; i < history.length; i++) {
-        const prev = history[i - 1];
-        const point = history[i];
-        if (prev && point && prev.netLossCents < target && point.netLossCents >= target) {
-          month = point.monthsFromNow;
-        }
+    let month = 0;
+    for (let i = 1; i < history.length; i++) {
+      const prev = history[i - 1];
+      const point = history[i];
+      if (prev && point && prev.balanceCents < target && point.balanceCents >= target) {
+        month = point.monthsFromNow;
       }
-      items.push({ trip: k, status: 'cancelled', monthsFromNow: month });
-    } else {
-      const monthsFromNow = Math.ceil((target - current) / monthlyNetLossCents);
-      items.push({ trip: k, status: 'projected', monthsFromNow });
+    }
+    items.push({ trip: k, status: 'cancelled', monthsFromNow: month });
+  }
+
+  const add = (m: TripMilestone) => {
+    if (items.length < FORECAST_MAX_MILESTONES) items.push(m);
+  };
+  if (monthlyCents > 0) {
+    const last = cancelledCount(end, budgetCents);
+    total += Math.max(0, last - done);
+    for (let k = done + 1; k <= last && items.length < FORECAST_MAX_MILESTONES; k++) {
+      const m = monthsToReach(current, monthlyCents, k * budgetCents) ?? 0;
+      add({ trip: k, status: 'projected', monthsFromNow: m });
+    }
+  } else if (monthlyCents < 0) {
+    if (current > 0 && end <= 0) {
+      total += 1;
+      add({
+        trip: 0,
+        status: 'breakeven',
+        monthsFromNow: monthsToReach(current, monthlyCents, 0) ?? 0,
+      });
+    }
+    const first = earnedCount(current, budgetCents);
+    const last = earnedCount(end, budgetCents);
+    total += Math.max(0, last - first);
+    for (let k = first + 1; k <= last && items.length < FORECAST_MAX_MILESTONES; k++) {
+      const m = monthsToReach(current, monthlyCents, -k * budgetCents) ?? 0;
+      add({ trip: k, status: 'earn', monthsFromNow: m });
     }
   }
-  return { earlierCancelled, items, more: totalTrips - earlierCancelled - items.length };
+  return { earlierCancelled, items, more: total - items.length };
+}
+
+export interface Outlook {
+  /** 下一個里程碑（不受推算月數限制）；每月 0 或無目的地為 null */
+  next: TripMilestone | null;
+  /** next 為回本時，之後第一程賺到的旅費 */
+  thenEarn: TripMilestone | null;
+}
+
+/** 照每月淨贊助直接計下一個里程碑幾多個月後發生。 */
+export function forecastOutlook(current: Cents, monthlyCents: Cents, budgetCents: Cents): Outlook {
+  const none = { next: null, thenEarn: null };
+  if (!isValidBudget(budgetCents) || monthlyCents === 0) return none;
+  if (monthlyCents > 0) {
+    const trip = cancelledCount(current, budgetCents) + 1;
+    const m = monthsToReach(current, monthlyCents, trip * budgetCents);
+    return m === null
+      ? none
+      : { next: { trip, status: 'projected', monthsFromNow: m }, thenEarn: null };
+  }
+  const trip = earnedCount(current, budgetCents) + 1;
+  const m = monthsToReach(current, monthlyCents, -trip * budgetCents);
+  if (m === null) return none;
+  const earn: TripMilestone = { trip, status: 'earn', monthsFromNow: m };
+  if (current <= 0) return { next: earn, thenEarn: null };
+  const b = monthsToReach(current, monthlyCents, 0) ?? 0;
+  return { next: { trip: 0, status: 'breakeven', monthsFromNow: b }, thenEarn: earn };
+}
+
+/** 推算月數：涵蓋下一個里程碑，向上取至 6 個月倍數，限於最少／最多月數之間。 */
+export function forecastHorizon(outlook: Outlook): number {
+  const last = (outlook.thenEarn ?? outlook.next)?.monthsFromNow;
+  if (last === undefined) return FORECAST_MIN_MONTHS;
+  const rounded = Math.ceil((last + 1) / 6) * 6;
+  return Math.min(FORECAST_MAX_MONTHS, Math.max(FORECAST_MIN_MONTHS, rounded));
+}
+
+/**
+ * 同歷史平均比較，下一程取消延遲幾多個月（負數＝提早）。
+ * 假設唔再淨輸時回傳 'never'；歷史平均唔係淨輸或預算無效時回傳 null。
+ */
+export function cancellationShift(
+  current: Cents,
+  baselineMonthlyCents: Cents,
+  assumedMonthlyCents: Cents,
+  budgetCents: Cents,
+): number | 'never' | null {
+  if (baselineMonthlyCents <= 0 || !isValidBudget(budgetCents)) return null;
+  const base = forecastOutlook(current, baselineMonthlyCents, budgetCents).next;
+  if (!base) return null;
+  if (assumedMonthlyCents <= 0) return 'never';
+  const assumed = forecastOutlook(current, assumedMonthlyCents, budgetCents).next;
+  return assumed ? assumed.monthsFromNow - base.monthsFromNow : null;
 }
 
 export interface ForecastResult {
-  history: LossPoint[];
-  currentLossCents: Cents;
-  /** 目前累計 + 每月金額 × 月數 */
-  projectedLossCents: Cents;
-  /** 目的地無效時為 null */
-  nowTrips: number | null;
-  endTrips: number | null;
+  history: BalancePoint[];
+  /** 目前累計淨贊助（可為負） */
+  currentCents: Cents;
+  /** 推算月數（自動計） */
+  months: number;
+  /** 目前累計 + 每月金額 × 月數（可為負） */
+  projectedCents: Cents;
+  /** 目前已取消／已賺程數；目的地無效時為 null */
+  cancelledNow: number | null;
+  earnedNow: number | null;
+  outlook: Outlook;
   plan: MilestonePlan;
 }
 
-/** 未來航班取消預測：過去實際累計 + 未來推算。金額超出範圍時回傳 null。 */
+/** 未來預測：過去實際累計 + 未來推算。金額超出範圍時回傳 null。 */
 export function forecastFromHistory(
   records: readonly MahjongRecord[],
   today: ISODate,
-  monthlyNetLossCents: Cents,
-  months: number,
+  monthlyCents: Cents,
   budgetCents: Cents | null,
 ): ForecastResult | null {
-  const added = projectLoss(monthlyNetLossCents, months);
+  if (!Number.isSafeInteger(monthlyCents)) return null;
+  const history = cumulativeBalanceSeries(records, today);
+  const currentCents = history.at(-1)?.balanceCents ?? 0;
+  const valid = budgetCents !== null && isValidBudget(budgetCents);
+  const outlook = valid
+    ? forecastOutlook(currentCents, monthlyCents, budgetCents)
+    : { next: null, thenEarn: null };
+  const months = forecastHorizon(outlook);
+  const added = projectNet(monthlyCents, months);
   if (added === null) return null;
-  const history = cumulativeLossSeries(records, today);
-  const currentLossCents = history.at(-1)?.netLossCents ?? 0;
-  const projectedLossCents = currentLossCents + added;
-  if (!Number.isSafeInteger(projectedLossCents)) return null;
-  const now = budgetCents === null ? null : convertToTrips(currentLossCents, budgetCents);
-  const endConv = budgetCents === null ? null : convertToTrips(projectedLossCents, budgetCents);
+  const projectedCents = currentCents + added;
+  if (!Number.isSafeInteger(projectedCents)) return null;
   return {
     history,
-    currentLossCents,
-    projectedLossCents,
-    nowTrips: now?.fullTrips ?? null,
-    endTrips: endConv?.fullTrips ?? null,
-    plan:
-      budgetCents === null
-        ? { earlierCancelled: 0, items: [], more: 0 }
-        : tripMilestones(history, monthlyNetLossCents, months, budgetCents),
+    currentCents,
+    months,
+    projectedCents,
+    cancelledNow: valid ? cancelledCount(currentCents, budgetCents) : null,
+    earnedNow: valid ? earnedCount(currentCents, budgetCents) : null,
+    outlook,
+    plan: valid
+      ? tripMilestones(history, monthlyCents, months, budgetCents)
+      : { earlierCancelled: 0, items: [], more: 0 },
   };
 }
