@@ -149,21 +149,27 @@ export const t = {
   forecast: {
     tag: 'FORECAST · 推算，唔係實際紀錄',
     title: '未來航班取消預測',
-    monthly: '假設每月淨輸（HK$）',
-    historyButton: (months: number, amount: string, from: string, to: string) =>
-      `用最近 ${months} 個完整月份平均：${amount}（${from}–${to}）`,
+    monthly: '假設每月淨輸贏（HK$）',
+    directionLabel: '每月淨輸定淨贏',
+    direction: { loss: '淨輸', win: '淨贏' },
+    historyButton: (months: number, direction: string, amount: string, from: string, to: string) =>
+      `用最近 ${months} 個完整月份平均：每月${direction} ${amount}（${from}–${to}）`,
     noHistory: (months: number) => `記錄未夠 ${months} 個完整月份，請自行輸入假設金額。`,
-    months: (n: number) => `${n} 個月`,
-    monthsLabel: '推算月數',
-    totalLabel: (months: number) => `照目前速度，${months} 個月後累計淨贊助`,
-    summary: (total: number, now: number, name: string) =>
-      total >= 1
-        ? `＝ 合共取消 ${total} 程${name}（而家 ${now} 程）`
-        : `推算期內仲未夠一程${name}。`,
-    zeroSummary: '假設冇淨贊助，推算期內冇新航班取消。',
+    totalLabel: (months: number, earned: boolean) =>
+      earned ? `${months} 個月後累計淨贏（賺返旅費）` : `照目前速度，${months} 個月後累計淨贊助`,
+    nextCancel: (trip: number, months: number, name: string, now: number) =>
+      `第 ${trip} 程${name}預計 ${months} 個月後取消（而家已取消 ${now} 程）`,
+    breakeven: (months: number, earnAfter: number, name: string) =>
+      `${months} 個月後回本，再 ${earnAfter} 個月賺到一程${name}`,
+    nextEarn: (trip: number, months: number, name: string, now: number) =>
+      `${months} 個月後賺到第 ${trip} 程${name}（而家已賺 ${now} 程）`,
+    zeroSummary: '假設冇淨輸贏，唔會有新航班取消，亦唔會賺到旅費。',
+    shiftLater: (n: number) => `比歷史平均，下一程取消延遲 ${n} 個月。`,
+    shiftEarlier: (n: number) => `比歷史平均，下一程取消提早 ${n} 個月。`,
+    shiftNever: '照呢個假設，唔會再有航班取消。',
     noDestination: '揀咗登機證目的地之後，會換算成旅行次數。',
     invalid: '請輸入有效金額。',
-    chartLabel: '累計淨贊助旅費：過去實際及未來推算',
+    chartLabel: '累計淨贊助旅費：過去實際及未來推算；零線以下為贏錢賺返嘅旅費',
     legendActual: '實際',
     legendProjected: '推算',
     legendBudget: '橫虛線＝每程旅費',
@@ -171,14 +177,17 @@ export const t = {
     axisNow: '今日',
     axisEnd: (n: number) => `${n} 個月後`,
     budgetLine: (trip: number, amount: string) => `第${trip}程 ${amount}`,
+    earnLine: (trip: number, amount: string) => `賺第${trip}程 ${amount}`,
     trip: (n: number) => `第 ${n} 程`,
+    earnTrip: (n: number) => `賺第 ${n} 程`,
+    breakevenLabel: '收支平衡',
     monthsAgo: (n: number) => `${n} 個月前`,
     thisMonth: '今個月',
     inMonth: (n: number) => `第 ${n} 個月`,
-    status: { cancelled: 'CANCELLED', projected: '預計取消' },
+    status: { cancelled: 'CANCELLED', projected: '預計取消', breakeven: '回本', earn: '賺到' },
     earlierCancelled: (n: number) => `另有 ${n} 程喺更早之前已取消。`,
-    more: (n: number) => `之後仲有 ${n} 程。`,
-    noTrips: '推算期內未有航班取消。',
+    more: (n: number) => `之後仲有 ${n} 個里程碑。`,
+    noTrips: '推算期內未有航班取消，亦未賺到旅費。',
     disclaimer: '情境推算，唔計入紀錄。準確度取決於有冇齊齊整整記帳；冇紀錄嘅月份當 0 計。',
   },
 

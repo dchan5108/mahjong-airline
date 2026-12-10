@@ -51,12 +51,18 @@ test('check-in, add, edit and delete a record keeps home in sync', async ({ page
 
   // 預測只顯示推算，不影響紀錄
   await page.getByRole('link', { name: '旅行' }).click();
-  await page.getByLabel('假設每月淨輸（HK$）').fill('2000');
+  await page.getByLabel('假設每月淨輸贏（HK$）').fill('2000');
   await expect(page.getByTestId('forecast-total')).toHaveText('HK$24,000');
   await expect(page.getByTestId('forecast-summary')).toContainText(
-    '合共取消 3 程東京（而家 0 程）',
+    '第 1 程東京預計 4 個月後取消（而家已取消 0 程）',
   );
   await expect(page.getByTestId('forecast-schedule')).toContainText('第 3 程');
+
+  // 淨贏：推算線跌穿零，賺返旅費
+  await page.getByRole('button', { name: '淨贏', exact: true }).click();
+  await expect(page.getByTestId('forecast-total')).toHaveText('HK$24,000');
+  await expect(page.getByTestId('forecast-summary')).toContainText('4 個月後賺到第 1 程東京');
+  await expect(page.getByTestId('forecast-schedule')).toContainText('賺第 3 程');
 });
 
 test('works offline after first load and keeps data after reload', async ({ page, context }) => {
