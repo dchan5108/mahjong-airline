@@ -471,13 +471,26 @@ export const t = {
       },
       notes: {
         hk: {
-          kongBloom: '已包括自摸',
-          doubleKong: '已包括自摸',
+          // 冇牌型圖嘅番種：補一句做法說明
+          selfDraw: '自己摸到食糊嗰隻',
+          concealed: '冇上、冇碰、冇明槓（暗槓照計）',
+          robKong: '人哋加槓嗰隻牌啱啱係你要食嘅',
+          lastTile: '摸全局最後一隻牌自摸食糊',
+          kongBloom: '槓牌後補牌即自摸；已包括自摸',
+          doubleKong: '連續兩次槓牌後補牌自摸；已包括自摸',
+          heavenly: '莊家開局補花後即食糊',
+          earthly: '閒家第一巡就食糊，期間冇人上碰槓',
           sevenPairs: '部分枱規先計',
           allConcealedPungs: '四組刻子全部自己摸（冇碰牌），一般要自摸',
           allKongs: '四組都係槓，連眼共 18 隻',
-          seatFlower: '一台花不與同組正花疊加',
-          flowerSet: '三三制／二二制：花糊、一台花計 3 或 2 番',
+          seatWind: '碰或槓自己門風牌',
+          roundWind: '碰或槓本圈風牌',
+          red: '碰或槓紅中',
+          green: '碰或槓發財',
+          white: '碰或槓白板',
+          noFlower: '冇摸到任何花',
+          seatFlower: '摸到自己座位嘅花；一台花不與同組正花疊加',
+          flowerSet: '集齊同一組四隻花；三三制／二二制：花糊、一台花計 3 或 2 番',
         } as Record<string, string>,
         tw: {
           // 冇牌型圖嘅台種：補一句做法說明
