@@ -41,14 +41,16 @@ export function DashboardPage() {
 
       <BoardingPass destination={main} netLossCents={all.netLossCents} />
 
-      <section className="card home-status">
-        <p style={{ margin: 0 }}>{all.netLossCents > 0 ? d.netLossLine : d.netOkLine}</p>
-        {main && next && (
-          <p className="muted" style={{ margin: 0 }}>
-            {d.nextTicket(main.name, formatHKD(next.gapCents))}
-          </p>
-        )}
-      </section>
+      {(all.netLossCents > 0 || (main && next)) && (
+        <section className="card home-status">
+          {all.netLossCents > 0 && <p style={{ margin: 0 }}>{d.netLossLine}</p>}
+          {main && next && (
+            <p className="muted" style={{ margin: 0 }}>
+              {d.nextTicket(main.name, formatHKD(next.gapCents))}
+            </p>
+          )}
+        </section>
+      )}
 
       <a className="btn primary" href={href('log/new')}>
         {d.quickAdd}

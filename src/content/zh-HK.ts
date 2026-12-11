@@ -40,7 +40,6 @@ export const t = {
     slogan: '你出錢，別人起飛。',
     nextTicket: (name: string, amount: string) => `距離下一張${name}機票還差 ${amount}`,
     netLossLine: '乘客仍在香港，旅費已離境。',
-    netOkLine: '暫時未有航班取消，航班運作正常。',
     quickAdd: '＋ 記一筆',
     footerJoke: '本航空公司不設里數回贈。',
     settingsLabel: '設定',
