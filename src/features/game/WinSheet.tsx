@@ -23,7 +23,9 @@ export function WinSheet({
   winner: Seat;
   onClose: () => void;
 }) {
-  const { rules, players } = game;
+  const { rules } = game;
+  /** 座位 → 目前坐喺度嘅玩家名稱。 */
+  const name = (seat: Seat) => game.players[state.playerAt[seat]];
   const variant = rules.variant;
   const minPoints = variant === 'hk' ? rules.hk.minFan : 0;
   const maxPoints = variant === 'hk' ? HK_MAX_FAN : TW_MAX_TAI;
@@ -88,14 +90,9 @@ export function WinSheet({
     );
 
   return (
-    <dialog
-      ref={ref}
-      className="sheet"
-      aria-label={g.sheet.title(players[winner])}
-      onClose={onClose}
-    >
+    <dialog ref={ref} className="sheet" aria-label={g.sheet.title(name(winner))} onClose={onClose}>
       <div className="sheet-body">
-        <h2 className="sheet-title">{g.sheet.title(players[winner])}</h2>
+        <h2 className="sheet-title">{g.sheet.title(name(winner))}</h2>
         <Segmented
           label={g.modeLabel}
           value={selfDraw}
@@ -120,7 +117,7 @@ export function WinSheet({
                   aria-pressed={discarder === seat}
                   onClick={() => pickDiscarder(seat)}
                 >
-                  {players[seat]}
+                  {name(seat)}
                 </button>
               ))}
             </div>
@@ -161,14 +158,14 @@ export function WinSheet({
                     aria-pressed={extras.some((x) => x.seat === seat)}
                     onClick={() => toggleExtra(seat)}
                   >
-                    {players[seat]}
+                    {name(seat)}
                   </button>
                 ))}
             </div>
             {extras.map((x) => (
               <Stepper
                 key={x.seat}
-                label={`${players[x.seat]} ${g.unit.hk}`}
+                label={`${name(x.seat)} ${g.unit.hk}`}
                 value={x.points}
                 min={0}
                 max={HK_MAX_FAN}
@@ -184,7 +181,7 @@ export function WinSheet({
             const d = result?.ok ? result.round.deltas[seat] : 0;
             return (
               <div key={seat}>
-                <dt>{players[seat]}</dt>
+                <dt>{name(seat)}</dt>
                 <dd className={d > 0 ? 'win' : d < 0 ? 'loss' : 'muted'}>
                   {result?.ok ? formatMinor(d, rules.currency, { signed: true }) : '—'}
                 </dd>

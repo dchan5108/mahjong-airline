@@ -154,6 +154,15 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await page.reload();
   await expect(page.getByRole('button', { name: /乙/ })).toContainText('+16');
 
+  // 換位：甲 ⇄ 乙，累計輸贏跟玩家
+  await page.getByRole('button', { name: '換位' }).click();
+  const swap = page.getByRole('dialog');
+  await swap.getByRole('button', { name: /甲/ }).click();
+  await swap.getByRole('button', { name: /乙/ }).click();
+  await swap.getByRole('button', { name: '交換座位' }).click();
+  await expect(page.locator('.game-log')).toContainText('換位：甲 ⇄ 乙');
+  await expect(page.getByRole('button', { name: /乙/ })).toContainText('+16');
+
   await page.getByRole('link', { name: '找數' }).click();
   await expect(page.getByRole('heading', { name: '機艙結算' })).toBeVisible();
   await expect(page.getByText('丙 → 乙')).toBeVisible();

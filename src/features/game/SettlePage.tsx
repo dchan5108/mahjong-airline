@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { t } from '../../content/zh-HK';
 import { useActiveGame } from '../../data/hooks';
 import { repo } from '../../data/repo';
-import { type Game, replay } from '../../domain/mahjong/game';
+import { type Game, playedRounds, replay } from '../../domain/mahjong/game';
 import { formatMinor } from '../../domain/mahjong/money';
 import { settle } from '../../domain/mahjong/settle';
 import { SEATS } from '../../domain/mahjong/types';
@@ -45,7 +45,7 @@ function Settlement({ game }: { game: Game }) {
           ‹
         </a>
         <h1 className="page-title game-title">{s.title}</h1>
-        <span className="muted">{s.meta(game.rounds.length, game.rules.currency)}</span>
+        <span className="muted">{s.meta(playedRounds(game.rounds), game.rules.currency)}</span>
       </div>
       <dl className="settle-net">
         {net.map((seat) => (

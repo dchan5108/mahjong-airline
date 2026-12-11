@@ -6,10 +6,13 @@ import {
   circleWind,
   type Game,
   type GameRules,
+  playedRounds,
   type Round,
   type RoundInput,
   replay,
+  replaySteps,
   scoreRound,
+  seatOf,
   seatWind,
   tableLayout,
   verifyRounds,
@@ -160,5 +163,61 @@ describe('applyRound', () => {
   it('does not count 連莊 as a pass', () => {
     const s = applyRound(hk, replay(play(hk, [])), { kind: 'draw', deltas: [0, 0, 0, 0] });
     expect(s.passes).toBe(0);
+  });
+});
+
+describe('換位', () => {
+  it('keeps identity and cumulative scores; dealer seat stays, dealer streak resets', () => {
+    const game = play(hk, [
+      { kind: 'win', winner: 0, selfDraw: true, points: 3 }, // 莊（座位 0，玩家 0）自摸 → 連莊 1
+      { kind: 'swap', a: 0, b: 2 }, // 玩家 0 ⇄ 玩家 2
+    ]);
+    const s = replay(game);
+    expect(s.playerAt).toEqual([2, 1, 0, 3]);
+    expect(seatOf(s, 0)).toBe(2);
+    expect(s.scores).toEqual([2400, -800, -800, -800]); // 按玩家，不變
+    expect(s.dealer).toEqual({ dealer: 0, streak: 0 }); // 莊家位不變；新莊家連莊由 0 開始
+    expect(s.roundNo).toBe(2); // 換位不計局
+    expect(s.passes).toBe(0);
+    expect(playedRounds(game.rounds)).toBe(1);
+
+    // 座位 0（現為玩家 2）自摸：分數記入玩家 2
+    const r = scoreRound(hk, s, { kind: 'win', winner: 0, selfDraw: true, points: 3 });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.round.deltas).toEqual([2400, -800, -800, -800]); // 按座位
+    game.rounds.push(r.round);
+    const after = replay(game);
+    expect(after.scores).toEqual([1600, -1600, 1600, -1600]);
+    expect(isBalanced(after.scores)).toBe(true);
+    expect(after.dealer).toEqual({ dealer: 0, streak: 1 });
+  });
+
+  it('keeps the dealer streak when the dealer seat is not involved', () => {
+    const game = play(hk, [
+      { kind: 'win', winner: 0, selfDraw: true, points: 3 },
+      { kind: 'swap', a: 1, b: 3 },
+    ]);
+    const s = replay(game);
+    expect(s.playerAt).toEqual([0, 3, 2, 1]);
+    expect(s.dealer).toEqual({ dealer: 0, streak: 1 });
+    expect(seatWind(1, s.dealer.dealer)).toBe(1); // 風位跟座位
+  });
+
+  it('is undoable, rejects swapping a seat with itself, and replays per step', () => {
+    const game = play(tw, [
+      { kind: 'win', winner: 1, selfDraw: false, discarder: 2, points: 3 },
+      { kind: 'swap', a: 1, b: 2 },
+    ]);
+    expect(replaySteps(game).map((st) => st.playerAt)).toEqual([
+      [0, 1, 2, 3],
+      [0, 1, 2, 3],
+    ]);
+    expect(verifyRounds(game)).toBe(true);
+    game.rounds.pop();
+    expect(replay(game).playerAt).toEqual([0, 1, 2, 3]);
+    expect(scoreRound(tw, replay(game), { kind: 'swap', a: 1, b: 1 })).toEqual({
+      ok: false,
+      error: 'invalidSeats',
+    });
   });
 });

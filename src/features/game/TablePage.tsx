@@ -8,22 +8,27 @@ import {
   type GameState,
   type Round,
   replay,
+  replaySteps,
+  seatOf,
   seatWind,
   tableLayout,
 } from '../../domain/mahjong/game';
 import { formatMinor } from '../../domain/mahjong/money';
 import type { Seat } from '../../domain/mahjong/types';
 import { href } from '../../route';
+import { SwapSheet } from './SwapSheet';
 import { rulesSummary, windName } from './summary';
 import { WinSheet } from './WinSheet';
 
 const g = t.game;
 const tb = g.board;
 
-function roundText(round: Round, game: Game): string {
-  const name = (s: Seat) => game.players[s];
+/** 紀錄文字；名稱按該局當時的座位。 */
+function roundText(round: Round, game: Game, before: GameState): string {
+  const name = (s: Seat) => game.players[before.playerAt[s]];
   const unit = g.unit[game.rules.variant];
   if (round.kind === 'draw') return tb.logDraw;
+  if (round.kind === 'swap') return tb.logSwap(name(round.a), name(round.b));
   if (round.kind === 'multiWin')
     return tb.logMulti(round.winners.map((w) => name(w.seat)).join('、'), name(round.discarder));
   return round.selfDraw || round.discarder === undefined
@@ -42,7 +47,8 @@ function SeatCard({
   state: GameState;
   onPick: (seat: Seat) => void;
 }) {
-  const score = state.scores[seat];
+  const player = state.playerAt[seat];
+  const score = state.scores[player];
   const isDealer = state.dealer.dealer === seat;
   return (
     <button
@@ -52,8 +58,8 @@ function SeatCard({
       onClick={() => onPick(seat)}
     >
       <span className="seat-name">
-        {windName(seatWind(seat, state.dealer.dealer))} {game.players[seat]}
-        {game.me === seat && <span className="seat-me">{g.setup.me}</span>}
+        {windName(seatWind(seat, state.dealer.dealer))} {game.players[player]}
+        {game.me === player && <span className="seat-me">{g.setup.me}</span>}
       </span>
       <strong className={score > 0 ? 'win' : score < 0 ? 'loss' : 'muted'}>
         {formatMinor(score, game.rules.currency, { signed: true, symbol: false })}
@@ -70,8 +76,21 @@ function SeatCard({
 
 function Table({ game }: { game: Game }) {
   const [winner, setWinner] = useState<Seat | null>(null);
+  const [swapping, setSwapping] = useState(false);
   const state = replay(game);
-  const layout = tableLayout(game.me);
+  const steps = replaySteps(game);
+  const layout = tableLayout(game.me === undefined ? undefined : seatOf(state, game.me));
+  // 局數只計食糊及流局，不計換位。
+  let no = 0;
+  const log = game.rounds.map((round, i) => {
+    if (round.kind !== 'swap') no++;
+    const before = steps[i] ?? state;
+    return {
+      key: i,
+      label: round.kind === 'swap' ? '' : tb.round(no),
+      text: roundText(round, game, before),
+    };
+  });
   const card = (seat: Seat) => (
     <SeatCard seat={seat} game={game} state={state} onPick={setWinner} />
   );
@@ -114,16 +133,13 @@ function Table({ game }: { game: Game }) {
         </h2>
         {game.rounds.length ? (
           <ol className="list game-log" reversed>
-            {game.rounds
-              .map((round, i) => ({ round, no: i + 1 }))
-              .reverse()
-              .map(({ round, no }) => (
-                <li key={no} className="game-log-row">
-                  <span>
-                    {tb.round(no)} {roundText(round, game)}
-                  </span>
-                </li>
-              ))}
+            {log.reverse().map((entry) => (
+              <li key={entry.key} className="game-log-row">
+                <span>
+                  {entry.label} {entry.text}
+                </span>
+              </li>
+            ))}
           </ol>
         ) : (
           <p className="muted">{tb.logEmpty}</p>
@@ -140,9 +156,13 @@ function Table({ game }: { game: Game }) {
         >
           {tb.undo}
         </button>
+        <button type="button" onClick={() => setSwapping(true)}>
+          {tb.swap}
+        </button>
         <a href={href('game/settle')}>{tb.settle}</a>
       </nav>
 
+      {swapping && <SwapSheet game={game} state={state} onClose={() => setSwapping(false)} />}
       {winner !== null && (
         <WinSheet game={game} state={state} winner={winner} onClose={() => setWinner(null)} />
       )}

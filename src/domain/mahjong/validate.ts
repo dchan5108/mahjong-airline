@@ -82,6 +82,10 @@ function parseRound(v: unknown): Round | null {
   const deltas = parseDeltas(v.deltas);
   if (!deltas) return null;
   if (v.kind === 'draw') return { kind: 'draw', deltas: [...deltas] };
+  if (v.kind === 'swap') {
+    if (!isSeat(v.a) || !isSeat(v.b)) return null;
+    return { kind: 'swap', a: v.a, b: v.b, deltas: [...deltas] };
+  }
   if (v.kind === 'win') {
     if (!isSeat(v.winner) || !isBool(v.selfDraw) || !isInt(v.points, 0, TW_MAX_TAI)) return null;
     if (!v.selfDraw && !isSeat(v.discarder)) return null;

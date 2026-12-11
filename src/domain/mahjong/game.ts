@@ -1,6 +1,12 @@
 /**
- * 四人牌局：每局只儲存輸入及收付，莊家、連莊、圈風及累計輸贏全部由重播得出。
- * 撤銷上一局 = 刪除最後一局再重播。
+ * 四人牌局：每局只儲存輸入及收付，莊家、連莊、圈風、座位及累計輸贏全部由重播得出。
+ * 撤銷上一局 = 刪除最後一項紀錄（包括換位）再重播。
+ *
+ * 座位（Seat）與玩家（players 的 index）分開：
+ * - 每局的輸入及 deltas 以「當時座位」記錄；累計輸贏按「玩家」記錄。
+ * - 換位只交換兩位玩家的座位，不改變玩家身份及累計輸贏。
+ * - 莊家及風位跟座位，不跟玩家：換位後莊家位、圈風、局數不變；
+ *   如換位涉及莊家位，新坐上莊家位的玩家由連莊 0 開始（連莊不會轉移）。
  */
 import type { MahjongCurrency } from '../../config/mahjong/currency';
 import type { HkStakeId } from '../../config/mahjong/hk';
@@ -17,9 +23,14 @@ export type GameRules =
 export type RoundInput =
   | { kind: 'win'; winner: Seat; selfDraw: boolean; discarder?: Seat; points: number }
   | { kind: 'multiWin'; discarder: Seat; winners: { seat: Seat; points: number }[] }
-  | { kind: 'draw' };
+  | { kind: 'draw' }
+  /** 換位：交換兩個座位上的玩家；不算一局，收付為 0。 */
+  | { kind: 'swap'; a: Seat; b: Seat };
 
 export type Round = RoundInput & { deltas: Deltas };
+
+/** 玩家編號（players 的 index），與座位同為 0–3。 */
+export type PlayerIndex = Seat;
 
 export type Players = [string, string, string, string];
 
@@ -28,8 +39,9 @@ export interface Game {
   status: 'active' | 'finished';
   rules: GameRules;
   players: Players;
-  /** 使用者本人的座位（選填）。 */
-  me?: Seat;
+  /** 使用者本人（players 的 index，選填）。 */
+  me?: PlayerIndex;
+  /** 開局時的莊家座位（開局時座位 = 玩家編號）。 */
   initialDealer: Seat;
   rounds: Round[];
   createdAt: number;
@@ -38,7 +50,10 @@ export interface Game {
 }
 
 export interface GameState {
+  /** 每位玩家（按 players 次序）的累計輸贏。 */
   scores: Deltas;
+  /** 每個座位上的玩家編號。 */
+  playerAt: [PlayerIndex, PlayerIndex, PlayerIndex, PlayerIndex];
   dealer: DealerState;
   /** 換莊次數；圈風 = floor(passes / 4) % 4（0 = 東圈）。 */
   passes: number;
@@ -48,33 +63,58 @@ export interface GameState {
 
 export const initialGameState = (initialDealer: Seat): GameState => ({
   scores: zeroDeltas(),
+  playerAt: [0, 1, 2, 3],
   dealer: { dealer: initialDealer, streak: 0 },
   passes: 0,
   roundNo: 1,
 });
 
+export const seatOf = (state: GameState, player: PlayerIndex): Seat =>
+  state.playerAt.indexOf(player) as Seat;
+
 /** 座位相對莊家的風位：0 東、1 南、2 西、3 北（莊家永遠是東）。 */
 export const seatWind = (seat: Seat, dealer: Seat): number => (seat - dealer + 4) % 4;
 export const circleWind = (state: GameState): number => Math.floor(state.passes / 4) % 4;
 
-function outcomeOf(round: RoundInput): RoundOutcome {
+function outcomeOf(round: Exclude<RoundInput, { kind: 'swap' }>): RoundOutcome {
   if (round.kind === 'draw') return { kind: 'draw' };
   if (round.kind === 'win') return { kind: 'win', winners: [round.winner] };
   return { kind: 'win', winners: round.winners.map((w) => w.seat) };
 }
 
 export function applyRound(rules: GameRules, state: GameState, round: Round): GameState {
+  if (round.kind === 'swap') {
+    const playerAt = [...state.playerAt] as GameState['playerAt'];
+    [playerAt[round.a], playerAt[round.b]] = [playerAt[round.b], playerAt[round.a]];
+    const dealerMoved = round.a === state.dealer.dealer || round.b === state.dealer.dealer;
+    return {
+      ...state,
+      playerAt,
+      dealer: dealerMoved ? { dealer: state.dealer.dealer, streak: 0 } : state.dealer,
+    };
+  }
   const outcome = outcomeOf(round);
   const dealer =
     rules.variant === 'hk'
       ? hkNextDealer(rules.hk, state.dealer, outcome)
       : twNextDealer(state.dealer, outcome);
   return {
-    scores: state.scores.map((v, i) => v + (round.deltas[i] ?? 0)) as Deltas,
+    scores: addBySeat(state, round.deltas),
+    playerAt: state.playerAt,
     dealer,
     passes: state.passes + (dealer.dealer === state.dealer.dealer ? 0 : 1),
     roundNo: state.roundNo + 1,
   };
+}
+
+/** 座位收付 → 玩家累計。 */
+function addBySeat(state: GameState, deltas: Deltas): Deltas {
+  const scores = [...state.scores] as Deltas;
+  for (let seat = 0; seat < 4; seat++) {
+    const player = state.playerAt[seat] as PlayerIndex;
+    scores[player] += deltas[seat] ?? 0;
+  }
+  return scores;
 }
 
 export function replay(game: Pick<Game, 'rules' | 'initialDealer' | 'rounds'>): GameState {
@@ -84,12 +124,31 @@ export function replay(game: Pick<Game, 'rules' | 'initialDealer' | 'rounds'>): 
   );
 }
 
+/** 每一項紀錄之前的狀態（用於顯示紀錄當時的玩家名稱）。 */
+export function replaySteps(game: Pick<Game, 'rules' | 'initialDealer' | 'rounds'>): GameState[] {
+  const states: GameState[] = [];
+  let state = initialGameState(game.initialDealer);
+  for (const round of game.rounds) {
+    states.push(state);
+    state = applyRound(game.rules, state, round);
+  }
+  return states;
+}
+
+/** 已打局數（不計換位）。 */
+export const playedRounds = (rounds: readonly Round[]): number =>
+  rounds.filter((r) => r.kind !== 'swap').length;
+
 export type ScoreResult = { ok: true; round: Round } | { ok: false; error: PayError };
 
 /** 按目前莊家狀態計算一局；結果一定加總為 0。 */
 export function scoreRound(rules: GameRules, state: GameState, input: RoundInput): ScoreResult {
   const { dealer, streak } = state.dealer;
   if (input.kind === 'draw') return { ok: true, round: { kind: 'draw', deltas: zeroDeltas() } };
+  if (input.kind === 'swap')
+    return input.a === input.b
+      ? { ok: false, error: 'invalidSeats' }
+      : { ok: true, round: { kind: 'swap', a: input.a, b: input.b, deltas: zeroDeltas() } };
   let result: ReturnType<typeof hkPayout>;
   if (input.kind === 'multiWin') {
     if (rules.variant !== 'hk') return { ok: false, error: 'multiWinNotAllowed' };
@@ -135,7 +194,7 @@ export function verifyRounds(game: Pick<Game, 'rules' | 'initialDealer' | 'round
   return true;
 }
 
-/** 座位排列：本人在下，右邊是下家，上面是對家，左邊是上家。 */
+/** 座位排列：本人（目前座位）在下，右邊是下家，上面是對家，左邊是上家。 */
 export function tableLayout(me: Seat | undefined): {
   bottom: Seat;
   right: Seat;

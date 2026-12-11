@@ -142,6 +142,15 @@ describe('backup games (v2)', () => {
     expect(result.ok && result.data.games).toEqual([game()]);
   });
 
+  it('round-trips a swap round', () => {
+    const g = game();
+    g.rounds.push({ kind: 'swap', a: 0, b: 1, deltas: [0, 0, 0, 0] });
+    const result = roundTrip(createBackup({ records: [], destinations: [], games: [g] }));
+    expect(result.ok && result.data.games).toEqual([g]);
+    const bad = { ...g, rounds: [{ kind: 'swap', a: 0, b: 7, deltas: [0, 0, 0, 0] }] };
+    expect(roundTrip(withGames([bad])).ok).toBe(false);
+  });
+
   it('rejects tampered rounds, bad rules and duplicates', () => {
     const tampered = game();
     tampered.rounds = [

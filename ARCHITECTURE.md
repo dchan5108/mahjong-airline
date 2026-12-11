@@ -63,12 +63,12 @@ IndexedDB → hooks.useLiveQuery → feature 頁面 → domain/calc 計算 → �
 
 ## IndexedDB schema（Dexie version 3）
 
-| Table        | Key / index           | 內容                                                        |
-| ------------ | --------------------- | ----------------------------------------------------------- |
-| records      | `id`, index `date`    | MahjongRecord                                               |
-| destinations | `id`                  | Destination（airportCode、days 選填）                       |
+| Table        | Key / index           | 內容                                                                                                      |
+| ------------ | --------------------- | --------------------------------------------------------------------------------------------------------- |
+| records      | `id`, index `date`    | MahjongRecord                                                                                             |
+| destinations | `id`                  | Destination（airportCode、days 選填）                                                                     |
 | settings     | `key`（固定 `'app'`） | referenceDestinationId、lastBackupAt、nickname、onboardedAt、lastGame（上次開局設定，只作預填，不入備份） |
-| games        | `id`, index `status`  | 四人牌局：開局規則快照、4 位玩家、起始莊家、rounds[]（每局輸入及收付）；同一時間最多一個 `active` |
+| games        | `id`, index `status`  | 四人牌局：開局規則快照、4 位玩家、起始莊家、rounds[]（每局輸入及收付）；同一時間最多一個 `active`         |
 
 全新安裝只建立空白 settings（不加目的地或紀錄），由 onboarding 引導。
 
@@ -80,6 +80,8 @@ IndexedDB → hooks.useLiveQuery → feature 頁面 → domain/calc 計算 → �
 
 牌局狀態（莊家、連莊、圈風、累計）不儲存，由 `domain/mahjong/game.replay` 重播 rounds 得出；
 撤銷上一局 = 刪除最後一局。`repo.addRound` 在 transaction 內按最新狀態重新計算並檢查加總為 0。
+換位（`kind: 'swap'`，收付全 0、不計局）：交換兩個座位上的玩家（`GameState.playerAt`）。rounds 的收付按座位，
+累計按玩家，故輸贏跟人；莊家位、圈風、局數不變；如涉及莊家位，連莊歸 0。`Game.me` 為玩家索引。
 
 ## Migration 策略
 

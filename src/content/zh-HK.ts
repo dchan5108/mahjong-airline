@@ -292,12 +292,19 @@ export const t = {
       log: '本場紀錄',
       logEmpty: '未有紀錄',
       logDraw: '流局',
+      logSwap: (a: string, b: string) => `換位：${a} ⇄ ${b}`,
+      swap: '換位',
       logSelf: (name: string, points: number, unit: string) => `${name} 自摸 ${points} ${unit}`,
       logWin: (name: string, from: string, points: number, unit: string) =>
         `${name} 食 ${from} ${points} ${unit}`,
       logMulti: (names: string, from: string) => `${names} 一炮多響（${from} 出銃）`,
       noGame: '未有進行中嘅牌局。',
       startNew: '開新牌局',
+    },
+    swap: {
+      title: '換位',
+      rule: '揀兩位玩家交換座位。累計輸贏跟玩家；莊家位、圈風、局數不變。如涉及莊家位，新莊家連莊由 0 開始。',
+      confirm: '交換座位',
     },
     sheet: {
       title: (name: string) => `${name} 食糊`,
