@@ -3,17 +3,26 @@ import { HK_MAX_FAN } from '../../config/mahjong/hk';
 import { TW_PICK_MAX_TAI } from '../../config/mahjong/tw';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
-import { type Game, type GameState, type RoundInput, scoreRound } from '../../domain/mahjong/game';
+import {
+  type Game,
+  type GameState,
+  type RoundInput,
+  scoreRound,
+  seatOf,
+  seatWind,
+  tableLayout,
+} from '../../domain/mahjong/game';
 import { hkMultiWinEnabled } from '../../domain/mahjong/hk';
 import { SEATS, type Seat } from '../../domain/mahjong/types';
 import { Stepper } from './controls';
 import { HelperSheet } from './HelperSheet';
 import { DeltaPreview } from './Sheet';
+import { windName } from './summary';
 import { useSheet } from './useSheet';
 
 const g = t.game;
 
-/** 點食糊玩家後的 bottom sheet：左欄番／台數、右欄出銃者（或自摸）→ 預覽 → 確認。 */
+/** 點食糊玩家後的 bottom sheet：番／台數格、出銃者（按座位排，中間自摸）→ 預覽 → 確認。 */
 export function WinSheet({
   game,
   state,
@@ -52,6 +61,9 @@ export function WinSheet({
   const discarder = typeof who === 'number' ? who : null;
   const multiAllowed = variant === 'hk' && hkMultiWinEnabled(rules.hk);
   const others = SEATS.filter((s) => s !== winner);
+  /** 出銃者按牌桌座位排（同四方桌一致）。 */
+  const layout = tableLayout(game.me === undefined ? undefined : seatOf(state, game.me));
+  const wind = (seat: Seat) => windName(seatWind(seat, state.dealer.dealer));
   const input: RoundInput | null = selfDraw
     ? { kind: 'win', winner, selfDraw: true, points }
     : discarder === null
@@ -123,53 +135,63 @@ export function WinSheet({
             </button>
           )}
         </div>
-        <div className="win-cols">
-          <fieldset className="game-fieldset">
-            <legend className="stepper-label">
-              {g.unit[variant]}{' '}
-              <button type="button" className="link" onClick={() => setHelper(true)}>
-                {g.helper.open[variant]}
+        <fieldset className="game-fieldset">
+          <legend className="stepper-label win-legend">
+            {g.unit[variant]}{' '}
+            <button type="button" className="link" onClick={() => setHelper(true)}>
+              {g.helper.open[variant]}
+            </button>
+          </legend>
+          <div className="pick-grid">
+            {pointList.map((p) => (
+              <button
+                key={p}
+                type="button"
+                className="pick-item"
+                aria-pressed={points === p}
+                onClick={() => setPoints(p)}
+              >
+                {pointLabel(p)}
               </button>
-            </legend>
-            <div className="pick-list">
-              {pointList.map((p) => (
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="game-fieldset">
+          <legend className="stepper-label win-legend">{g.sheet.discarder[variant]}</legend>
+          <div className="pick-table">
+            {(['top', 'left', 'right', 'bottom'] as const).map((pos) => {
+              const seat = layout[pos];
+              return seat === winner ? (
+                <div key={pos} className="pick-item pick-seat" data-pos={pos} aria-hidden="true">
+                  <small>{wind(seat)}</small>
+                  {name(seat)}
+                </div>
+              ) : (
                 <button
-                  key={p}
+                  key={pos}
                   type="button"
-                  className="pick-item"
-                  aria-pressed={points === p}
-                  onClick={() => setPoints(p)}
-                >
-                  {pointLabel(p)}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset className="game-fieldset">
-            <legend className="stepper-label">{g.sheet.discarder[variant]}</legend>
-            <div className="pick-list">
-              {others.map((seat) => (
-                <button
-                  key={seat}
-                  type="button"
-                  className="pick-item"
+                  className="pick-item pick-seat"
+                  data-pos={pos}
+                  aria-label={name(seat)}
                   aria-pressed={who === seat}
                   onClick={() => pickWho(seat)}
                 >
+                  <small>{wind(seat)}</small>
                   {name(seat)}
                 </button>
-              ))}
-              <button
-                type="button"
-                className="pick-item"
-                aria-pressed={selfDraw}
-                onClick={() => pickWho('self')}
-              >
-                {g.sheet.selfDraw}
-              </button>
-            </div>
-          </fieldset>
-        </div>
+              );
+            })}
+            <button
+              type="button"
+              className="pick-item pick-seat"
+              data-pos="center"
+              aria-pressed={selfDraw}
+              onClick={() => pickWho('self')}
+            >
+              {g.sheet.selfDraw}
+            </button>
+          </div>
+        </fieldset>
         {multi && discarder !== null && (
           <fieldset className="game-fieldset sheet-group">
             <legend className="stepper-label">{g.sheet.moreWinners}</legend>
@@ -202,11 +224,13 @@ export function WinSheet({
             ))}
           </fieldset>
         )}
-        <DeltaPreview
-          name={name}
-          deltas={result?.ok ? result.round.deltas : null}
-          currency={rules.currency}
-        />
+        {input && (
+          <DeltaPreview
+            name={name}
+            deltas={result?.ok ? result.round.deltas : null}
+            currency={rules.currency}
+          />
+        )}
         <p className={result?.ok || !input ? 'muted game-detail' : 'error'} aria-live="polite">
           {message}
         </p>

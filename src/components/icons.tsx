@@ -108,6 +108,15 @@ export const PlusIcon = () => (
   </Icon>
 );
 
+/** 牌桌：更多（⋯ 選單） */
+export const MoreIcon = () => (
+  <Icon>
+    <circle cx="5" cy="12" r="1.5" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+    <circle cx="19" cy="12" r="1.5" fill="currentColor" />
+  </Icon>
+);
+
 /** 牌局：番數表／台數表 */
 export const BookIcon = () => (
   <Icon>

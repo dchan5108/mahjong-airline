@@ -316,6 +316,7 @@ export const t = {
       draw: '流局',
       drawConfirm: '記錄流局？',
       undo: '撤銷上一局',
+      more: '更多',
       undoConfirm: '撤銷上一局？',
       settle: '找數',
       log: '本場紀錄',

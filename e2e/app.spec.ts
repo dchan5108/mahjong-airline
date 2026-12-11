@@ -105,7 +105,7 @@ test('quick calculator shows Hong Kong and Taiwan payouts', async ({ page }) => 
   await skipCheckIn(page);
   await page.getByRole('link', { name: '牌局' }).click();
   await page.getByRole('button', { name: '快速計數' }).click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('dialog', { name: '快速計數' });
   // 五一、半辣上、全銃（預設），3 番出銃：出銃者付 HK$16
   await sheet.getByRole('button', { name: '3', exact: true }).click();
   const result = sheet.locator('.game-result');
@@ -179,6 +179,7 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
 
   await page.getByRole('button', { name: '流局' }).click();
   await logHas('流局');
+  await page.getByRole('button', { name: '更多' }).click();
   await page.getByRole('button', { name: '撤銷上一局' }).click();
   await logHas('流局', false);
 
@@ -186,6 +187,7 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await expect(seat('B')).toContainText('+16');
 
   // 換位：A ⇄ B，累計輸贏跟玩家
+  await page.getByRole('button', { name: '更多' }).click();
   await page.getByRole('button', { name: '換位／改名' }).click();
   const swap = page.getByRole('dialog');
   await swap.getByRole('button', { name: /^[東南西北] A$/ }).click();
@@ -195,6 +197,7 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await expect(seat('B')).toContainText('+16');
 
   // 改名：B → Ben，累計不變
+  await page.getByRole('button', { name: '更多' }).click();
   await page.getByRole('button', { name: '換位／改名' }).click();
   await swap.getByLabel('B嘅新名稱').fill('Ben');
   await swap.getByRole('button', { name: '儲存名稱' }).click();
@@ -234,14 +237,16 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await expect(
     page.getByRole('dialog', { name: '計番' }).getByRole('img', { name: '清一色例子' }),
   ).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: '關閉' }).click();
+  await page.getByRole('dialog', { name: '計番' }).getByRole('button', { name: '關閉' }).click();
 
   // 牌桌「開新牌局」：沿用玩家及玩法 → 直接開新一局；唔沿用玩家 → 回到開局（預設 A–D）
   await page.getByRole('button', { name: '開始牌局' }).click();
-  await page.getByRole('button', { name: '開新牌局？' }).click();
+  await page.getByRole('button', { name: '更多' }).click();
+  await page.getByRole('button', { name: '開新牌局' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '開新牌局' }).click();
   await expect(page.getByRole('button', { name: '流局' })).toBeVisible();
-  await page.getByRole('button', { name: '開新牌局？' }).click();
+  await page.getByRole('button', { name: '更多' }).click();
+  await page.getByRole('button', { name: '開新牌局' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '沿用現有玩家' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '開新牌局' }).click();
   await expect(page.getByRole('button', { name: '開始牌局' })).toBeVisible();
@@ -290,6 +295,7 @@ test('擲骰定莊、牌桌擲骰、香港詐糊（賠三家爆棚）及撤銷',
   await page.getByRole('dialog').getByRole('button', { name: '關閉' }).click();
 
   // 撤銷還原
+  await page.getByRole('button', { name: '更多' }).click();
   await page.getByRole('button', { name: '撤銷上一局' }).click();
   await expect(page.getByRole('button', { name: /^[東南西北] C.* 0$/ })).toBeVisible();
 
