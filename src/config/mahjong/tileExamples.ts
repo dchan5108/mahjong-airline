@@ -23,6 +23,11 @@ export const HK_TILE_EXAMPLES: Readonly<Record<string, string>> = {
 };
 
 export const TW_TILE_EXAMPLES: Readonly<Record<string, string>> = {
+  pinghu: 'm123 m456 p234 p678 s345 s99',
+  sanAnke: 'm111 p444 s777 m234 p678 CC',
+  siAnke: 'm111 p444 s777 EEE m234 CC',
+  wuAnke: 'm111 p444 s777 EEE CCC FF',
+  sigang: 'm1111 p5555 s9999 EEEE m234 CC',
   pengpeng: 'm111 p555 s999 EEE FFF CC',
   hunyise: 'm123 m456 m789 m234 EEE CC',
   qingyise: 'p111 p234 p456 p678 p789 p99',
