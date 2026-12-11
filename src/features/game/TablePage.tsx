@@ -98,7 +98,7 @@ export function Table({ game }: { game: Game }) {
   );
 
   return (
-    <main className="page game-table-page">
+    <main className="page game-ui game-table-page">
       <div className="felt">
         <div className="felt-header">
           <span>{rulesSummary(game.rules)}</span>

@@ -10,6 +10,7 @@ import {
   scoreRound,
 } from '../domain/mahjong/game';
 import type { Seat } from '../domain/mahjong/types';
+import { isValidPlayerName } from '../domain/mahjong/validate';
 import type { Destination, MahjongRecord, Settings } from '../domain/types';
 import { type AppDatabase, db as defaultDb } from './db';
 
@@ -138,6 +139,19 @@ export function createRepo(db: AppDatabase = defaultDb) {
         const game = await requireActiveGame(gameId);
         if (!game.rounds.length) return;
         await db.games.put({ ...game, rounds: game.rounds.slice(0, -1), updatedAt: now });
+      });
+    },
+
+    /** 改名只改顯示名稱；座位、累計及紀錄不變。 */
+    async renamePlayers(gameId: string, players: Players, now = Date.now()): Promise<void> {
+      if (!players.every(isValidPlayerName)) throw new Error('玩家名稱無效');
+      await db.transaction('rw', db.games, async () => {
+        const game = await requireActiveGame(gameId);
+        await db.games.put({
+          ...game,
+          players: players.map((p) => p.trim()) as Players,
+          updatedAt: now,
+        });
       });
     },
 

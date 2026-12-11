@@ -175,6 +175,18 @@ describe('games', () => {
     await expect(repo.addRound(id, { kind: 'draw' })).rejects.toThrow();
   });
 
+  it('renames players without touching rounds', async () => {
+    const db = openDb();
+    const repo = createRepo(db);
+    const id = await repo.createGame(newGame);
+    await repo.addRound(id, { kind: 'draw' });
+    await repo.renamePlayers(id, [' Amy ', 'B', 'C', 'D']);
+    const game = await db.games.get(id);
+    expect(game?.players).toEqual(['Amy', 'B', 'C', 'D']);
+    expect(game?.rounds).toHaveLength(1);
+    await expect(repo.renamePlayers(id, ['', 'B', 'C', 'D'])).rejects.toThrow();
+  });
+
   it('rejects invalid rounds without saving', async () => {
     const db = openDb();
     const repo = createRepo(db);

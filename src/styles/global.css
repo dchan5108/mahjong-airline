@@ -695,10 +695,6 @@ select {
   padding: 0 var(--space-3) var(--space-3);
 }
 
-.game-rules .segmented {
-  border-color: var(--color-border);
-}
-
 .sheet-head {
   display: flex;
   justify-content: space-between;
@@ -1057,4 +1053,59 @@ select {
   min-height: var(--touch-min);
   align-items: center;
   border-bottom: 1px solid var(--color-border);
+}
+
+/* 牌局：選項掣統一外觀（分段及 chip 同一款：細圓角、灰框，揀中填綠） */
+.game-ui .segmented {
+  gap: var(--space-2);
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.game-ui .chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+}
+
+.game-ui .points-chips {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.game-ui .segmented button,
+.game-ui .chip {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.game-ui .segmented button[aria-pressed="true"],
+.game-ui .chip[aria-pressed="true"] {
+  border-color: var(--color-jade);
+  background: var(--color-jade);
+  color: var(--text-on-jade);
+  font-weight: 700;
+}
+
+.game-ui .segmented button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.game-ui .game-toolbar > * {
+  color: var(--color-jade);
+  font-weight: 600;
+}
+
+.swap-rename {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.swap-rename legend {
+  margin-bottom: var(--space-2);
 }

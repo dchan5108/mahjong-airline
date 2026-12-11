@@ -38,7 +38,7 @@ export function NewGame({ last }: { last: Settings['lastGame'] }) {
   };
 
   return (
-    <main className="page">
+    <main className="page game-ui">
       <div className="page-header">
         <h1 className="page-title game-title">{s.title}</h1>
         <button type="button" className="btn" onClick={() => setQuick(true)}>

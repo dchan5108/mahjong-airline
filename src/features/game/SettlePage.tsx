@@ -38,7 +38,7 @@ function Settlement({ game }: { game: Game }) {
   };
 
   return (
-    <main className="page game-quick">
+    <main className="page game-ui game-quick">
       <div className="page-header">
         <a className="icon-btn" href={href('game')} aria-label={s.back}>
           ‹

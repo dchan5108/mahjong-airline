@@ -130,18 +130,21 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   page.on('dialog', (d) => d.accept());
   await skipCheckIn(page);
   await page.getByRole('link', { name: '牌局' }).click();
-  await page.getByRole('button', { name: '邊位係我？丁' }).click();
+  await page.getByRole('button', { name: '邊位係我？D' }).click();
   await page.getByRole('button', { name: '開始牌局' }).click();
   await expect(page.getByText(/點食糊玩家記分/)).toBeVisible();
+  // 座位掣：「風位 名稱」開頭
+  const seat = (name: string) =>
+    page.getByRole('button', { name: new RegExp(`^[東南西北] ${name}`) });
 
-  // 香港預設：五一、半辣上、全銃；乙食丙 3 番 → 丙付 HK$16
-  await page.getByRole('button', { name: /乙/ }).click();
+  // 香港預設：五一、半辣上、全銃；B 食 C 3 番 → C 付 HK$16
+  await seat('B').click();
   const sheet = page.getByRole('dialog');
-  await sheet.getByRole('button', { name: '丙' }).click();
+  await sheet.getByRole('button', { name: 'C', exact: true }).click();
   await expect(sheet).toContainText('加總 = 0');
   await sheet.getByRole('button', { name: '確認本局' }).click();
-  await expect(page.getByRole('button', { name: /乙/ })).toContainText('+16');
-  await expect(page.getByRole('button', { name: /丙/ })).toContainText('−16');
+  await expect(seat('B')).toContainText('+16');
+  await expect(seat('C')).toContainText('−16');
 
   await page.getByRole('button', { name: '流局' }).click();
   await expect(page.locator('.game-log')).toContainText('流局');
@@ -149,20 +152,28 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await expect(page.locator('.game-log')).not.toContainText('流局');
 
   await page.reload();
-  await expect(page.getByRole('button', { name: /乙/ })).toContainText('+16');
+  await expect(seat('B')).toContainText('+16');
 
-  // 換位：甲 ⇄ 乙，累計輸贏跟玩家
-  await page.getByRole('button', { name: '換位' }).click();
+  // 換位：A ⇄ B，累計輸贏跟玩家
+  await page.getByRole('button', { name: '換位／改名' }).click();
   const swap = page.getByRole('dialog');
-  await swap.getByRole('button', { name: /甲/ }).click();
-  await swap.getByRole('button', { name: /乙/ }).click();
+  await swap.getByRole('button', { name: /^[東南西北] A$/ }).click();
+  await swap.getByRole('button', { name: /^[東南西北] B$/ }).click();
   await swap.getByRole('button', { name: '交換座位' }).click();
-  await expect(page.locator('.game-log')).toContainText('換位：甲 ⇄ 乙');
-  await expect(page.getByRole('button', { name: /乙/ })).toContainText('+16');
+  await expect(page.locator('.game-log')).toContainText('換位：A ⇄ B');
+  await expect(seat('B')).toContainText('+16');
+
+  // 改名：B → Ben，累計不變
+  await page.getByRole('button', { name: '換位／改名' }).click();
+  await swap.getByLabel('B嘅新名稱').fill('Ben');
+  await swap.getByRole('button', { name: '儲存名稱' }).click();
+  await expect(swap).toContainText('已儲存');
+  await swap.getByRole('button', { name: '關閉' }).click();
+  await expect(seat('Ben')).toContainText('+16');
 
   await page.getByRole('link', { name: '找數' }).click();
   await expect(page.getByRole('heading', { name: '機艙結算' })).toBeVisible();
-  await expect(page.getByText('丙 → 乙')).toBeVisible();
+  await expect(page.getByText('C → Ben')).toBeVisible();
   await page.getByRole('button', { name: '結束牌局' }).click();
   // 結束後牌局分頁回到開局
   await expect(page.getByRole('button', { name: '開始牌局' })).toBeVisible();
