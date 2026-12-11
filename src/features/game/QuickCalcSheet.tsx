@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { HK_MAX_FAN } from '../../config/mahjong/hk';
-import { TW_MAX_TAI } from '../../config/mahjong/tw';
+import { TW_MAX_TAI, TW_PICK_MAX_TAI } from '../../config/mahjong/tw';
 import { t } from '../../content/zh-HK';
 import { hkMultiplier, hkPayout } from '../../domain/mahjong/hk';
 import { formatMinor } from '../../domain/mahjong/money';
 import { twDealerTai, twPayout } from '../../domain/mahjong/tw';
 import type { Deltas, PayResult } from '../../domain/mahjong/types';
-import { PointsInput, Segmented, Stepper } from './controls';
+import { PointsGrid, range, Segmented, Stepper } from './controls';
 import { HelperSheet } from './HelperSheet';
 import { PayoutTable, RulesPanel } from './RulesForm';
 import { draftToRules, type RulesDraft, type Variant } from './rulesDraft';
@@ -72,7 +72,7 @@ export function QuickCalcSheet({ initial, onClose }: { initial: RulesDraft; onCl
       !selfDraw && hk.pay === 'full',
       g.scale[hk.scale],
       billed,
-      fan > hk.capFan,
+      fan >= hk.capFan,
     );
   } else if (rules?.variant === 'tw') {
     const dealer = winnerDealer ? 0 : !selfDraw && discarderDealer ? 1 : 3;
@@ -109,12 +109,15 @@ export function QuickCalcSheet({ initial, onClose }: { initial: RulesDraft; onCl
           <button type="button" className="link" onClick={() => setHelper(true)}>
             {g.helper.open[variant]} · {g.helper.reference[variant]}
           </button>
-          <PointsInput
-            variant={variant}
+          <PointsGrid
+            points={
+              variant === 'hk'
+                ? range(draft.minFan, draft.capFan)
+                : range(0, draft.twCap || TW_PICK_MAX_TAI)
+            }
             value={variant === 'hk' ? fan : tai}
             onChange={variant === 'hk' ? setFan : setTai}
-            minFan={0}
-            capFan={draft.capFan}
+            capPlus={variant === 'hk'}
           />
           {variant === 'tw' && (
             <>

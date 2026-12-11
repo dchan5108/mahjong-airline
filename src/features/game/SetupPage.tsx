@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { DiceIcon } from '../../components/icons';
 import { MAX_PLAYER_NAME_LENGTH } from '../../config/app';
+import { SEAT_ANIMALS } from '../../config/mahjong/seats';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
 import { rollDice, seatFromDice } from '../../domain/mahjong/dice';
@@ -98,6 +99,7 @@ export function NewGame({ last }: { last: NewGamePrefill | undefined }) {
                   <span className="seat-wind">{windName(seatWind(seat, dealer))}</span>
                   {dealer === seat && <span className="seat-dealer">{t.game.board.dealerTag}</span>}
                   <span className="seat-name">
+                    <span className="seat-animal">{SEAT_ANIMALS[seat]}</span>
                     {players[seat]}
                     {me === seat && <span className="seat-me">{s.me}</span>}
                   </span>
@@ -138,7 +140,10 @@ export function NewGame({ last }: { last: NewGamePrefill | undefined }) {
               </div>
               {SEATS.map((seat) => (
                 <div key={seat} className="game-player">
-                  <span className="game-wind">{windName(seat)}</span>
+                  <span className="game-wind">
+                    {windName(seat)}
+                    <span aria-hidden="true">{SEAT_ANIMALS[seat]}</span>
+                  </span>
                   <label className="field">
                     <span className="sr-only">{s.playerName(windName(seat))}</span>
                     <input

@@ -474,6 +474,8 @@ export const t = {
           kongBloom: '已包括自摸',
           doubleKong: '已包括自摸',
           sevenPairs: '部分枱規先計',
+          allConcealedPungs: '四組刻子全部自己摸（冇碰牌），一般要自摸',
+          allKongs: '四組都係槓，連眼共 18 隻',
           seatFlower: '一台花不與同組正花疊加',
           flowerSet: '三三制／二二制：花糊、一台花計 3 或 2 番',
         } as Record<string, string>,

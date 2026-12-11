@@ -1,7 +1,7 @@
 /**
  * 牌型圖例（只畫主要牌型及例牌）：按番種定義砌出的一手例子，並非唯一組合。
  * 記法：每組以空格分隔；m／p／s + 數字 = 萬／筒／索（例 m123 = 一二三萬）；
- * 字牌 E S W N = 東南西北，C F P = 中發白。香港 14 隻、台灣 17 隻。
+ * 字牌 E S W N = 東南西北，C F P = 中發白。香港 14 隻、台灣 17 隻；每組槓（4 隻相同）多計 1 隻。
  */
 export const HK_TILE_EXAMPLES: Readonly<Record<string, string>> = {
   chicken: 'm123 m456 p234 s567 p88',
@@ -17,6 +17,8 @@ export const HK_TILE_EXAMPLES: Readonly<Record<string, string>> = {
   orphans: 'm111 m999 p111 s999 p99',
   nineGates: 'm111 m2345678 m999 m5',
   bigWinds: 'EEE SSS WWW NNN p55',
+  allConcealedPungs: 'm222 p444 s777 NNN FF',
+  allKongs: 'm1111 p5555 s9999 EEEE CC',
   thirteenOrphans: 'm19 p19 s19 ESWN CFP m1',
 };
 

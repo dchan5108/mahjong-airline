@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { HK_MAX_FAN } from '../../config/mahjong/hk';
+import { SEAT_ANIMALS } from '../../config/mahjong/seats';
 import { TW_PICK_MAX_TAI } from '../../config/mahjong/tw';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
@@ -14,7 +15,7 @@ import {
 } from '../../domain/mahjong/game';
 import { hkMultiWinEnabled } from '../../domain/mahjong/hk';
 import { SEATS, type Seat } from '../../domain/mahjong/types';
-import { Stepper } from './controls';
+import { PointsGrid, range, Stepper } from './controls';
 import { HelperSheet } from './HelperSheet';
 import { DeltaPreview } from './Sheet';
 import { windName } from './summary';
@@ -42,11 +43,8 @@ export function WinSheet({
 
   const pointList =
     variant === 'hk'
-      ? Array.from(
-          { length: Math.max(0, rules.hk.capFan - minPoints + 1) },
-          (_, i) => minPoints + i,
-        )
-      : Array.from({ length: (rules.tw.capTai || TW_PICK_MAX_TAI) + 1 }, (_, i) => i);
+      ? range(minPoints, rules.hk.capFan)
+      : range(0, rules.tw.capTai || TW_PICK_MAX_TAI);
 
   /** 出銃者座位，或 'self' = 自摸。 */
   const [who, setWho] = useState<Seat | 'self' | null>(null);
@@ -107,8 +105,6 @@ export function WinSheet({
     );
 
   const lastPoint = pointList[pointList.length - 1];
-  const pointLabel = (p: number) =>
-    variant === 'hk' && p === lastPoint ? g.sheet.capPlus(p) : String(p);
 
   return (
     <dialog
@@ -142,19 +138,12 @@ export function WinSheet({
               {g.helper.open[variant]}
             </button>
           </legend>
-          <div className="pick-grid">
-            {pointList.map((p) => (
-              <button
-                key={p}
-                type="button"
-                className="pick-item"
-                aria-pressed={points === p}
-                onClick={() => setPoints(p)}
-              >
-                {pointLabel(p)}
-              </button>
-            ))}
-          </div>
+          <PointsGrid
+            points={pointList}
+            value={points}
+            onChange={setPoints}
+            capPlus={variant === 'hk'}
+          />
         </fieldset>
         <fieldset className="game-fieldset">
           <legend className="stepper-label win-legend">{g.sheet.discarder[variant]}</legend>
@@ -164,7 +153,7 @@ export function WinSheet({
               return seat === winner ? (
                 <div key={pos} className="pick-item pick-seat" data-pos={pos} aria-hidden="true">
                   <small>{wind(seat)}</small>
-                  {name(seat)}
+                  {SEAT_ANIMALS[seat]} {name(seat)}
                 </div>
               ) : (
                 <button
@@ -177,7 +166,9 @@ export function WinSheet({
                   onClick={() => pickWho(seat)}
                 >
                   <small>{wind(seat)}</small>
-                  {name(seat)}
+                  <span>
+                    <span aria-hidden="true">{SEAT_ANIMALS[seat]}</span> {name(seat)}
+                  </span>
                 </button>
               );
             })}

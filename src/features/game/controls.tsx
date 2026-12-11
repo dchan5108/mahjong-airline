@@ -1,5 +1,3 @@
-import { HK_MAX_FAN, HK_QUICK_FAN } from '../../config/mahjong/hk';
-import { TW_MAX_TAI, TW_QUICK_TAI } from '../../config/mahjong/tw';
 import { t } from '../../content/zh-HK';
 
 /** 牌局共用控制項：分段選擇及加減器（香港／台灣共用）。 */
@@ -37,17 +35,15 @@ export function Stepper({
   min,
   max,
   onChange,
-  large = false,
 }: {
   label: string;
   value: number;
   min: number;
   max: number;
   onChange: (value: number) => void;
-  large?: boolean;
 }) {
   return (
-    <div className={large ? 'stepper large' : 'stepper'}>
+    <div className="stepper">
       <span className="stepper-label">{label}</span>
       <button
         type="button"
@@ -72,45 +68,40 @@ export function Stepper({
   );
 }
 
-/** 番／台數：加減微調 + 常用快捷鍵（快速計數及食糊表格共用）。 */
-export function PointsInput({
-  variant,
+/**
+ * 番／台數格：一行四個，一撳即揀（快速計數及食糊表格共用）。
+ * capPlus：最後一格顯示「n+」（香港爆棚）。數字多過四行就喺格內捲動。
+ */
+export function PointsGrid({
+  points,
   value,
   onChange,
-  minFan = 0,
-  capFan = HK_MAX_FAN,
+  capPlus = false,
 }: {
-  variant: 'hk' | 'tw';
+  points: readonly number[];
   value: number;
   onChange: (value: number) => void;
-  minFan?: number;
-  capFan?: number;
+  capPlus?: boolean;
 }) {
-  const chips =
-    variant === 'hk' ? HK_QUICK_FAN.filter((f) => f >= minFan && f <= capFan) : TW_QUICK_TAI;
+  const last = points[points.length - 1];
   return (
-    <>
-      <Stepper
-        label={t.game.unit[variant]}
-        value={value}
-        min={variant === 'hk' ? minFan : 0}
-        max={variant === 'hk' ? HK_MAX_FAN : TW_MAX_TAI}
-        onChange={onChange}
-        large
-      />
-      <div className="chips points-chips">
-        {chips.map((c) => (
-          <button
-            key={c}
-            type="button"
-            className="chip"
-            aria-pressed={value === c}
-            onClick={() => onChange(c)}
-          >
-            {c}
-          </button>
-        ))}
-      </div>
-    </>
+    <div className="pick-grid">
+      {points.map((p) => (
+        <button
+          key={p}
+          type="button"
+          className="pick-item"
+          aria-pressed={value === p || (capPlus && p === last && value > p)}
+          onClick={() => onChange(p)}
+        >
+          {capPlus && p === last ? t.game.sheet.capPlus(p) : String(p)}
+        </button>
+      ))}
+    </div>
   );
+}
+
+/** 由 from 到 to（包括兩端）的整數。 */
+export function range(from: number, to: number): number[] {
+  return Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 }
