@@ -142,6 +142,23 @@ describe('backup games (v2)', () => {
     expect(result.ok && result.data.games).toEqual([game()]);
   });
 
+  it('round-trips records written from a game and rejects duplicates or bad sources', () => {
+    const r = {
+      ...rec('2026-12-11', 'win', 1600),
+      source: { gameId: 'g1', currency: 'HKD' as const, netMinor: 1600 },
+    };
+    const file = createBackup({ records: [r], destinations: [], games: [game()] });
+    const result = roundTrip(file);
+    expect(result.ok && result.data.records).toEqual([r]);
+    const twice = { ...file, records: [r, { ...r, id: 'other' }] };
+    expect(roundTrip(twice).ok).toBe(false);
+    const bad = {
+      ...file,
+      records: [{ ...r, source: { gameId: 'g1', currency: 'USD', netMinor: 1 } }],
+    };
+    expect(roundTrip(bad).ok).toBe(false);
+  });
+
   it('round-trips a swap round', () => {
     const g = game();
     g.rounds.push({ kind: 'swap', a: 0, b: 1, deltas: [0, 0, 0, 0] });

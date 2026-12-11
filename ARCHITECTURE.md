@@ -61,14 +61,14 @@ IndexedDB → hooks.useLiveQuery → feature 頁面 → domain/calc 計算 → �
   歷史參考 = 最近 6 個完整香港月份（不含今個月）總輸減總贏 ÷ 6（淨贏為負）；
   最早紀錄須不遲於該段第一日，否則視為歷史不足。
 
-## IndexedDB schema（Dexie version 3）
+## IndexedDB schema（Dexie version 4）
 
-| Table        | Key / index           | 內容                                                                                                      |
-| ------------ | --------------------- | --------------------------------------------------------------------------------------------------------- |
-| records      | `id`, index `date`    | MahjongRecord                                                                                             |
-| destinations | `id`                  | Destination（airportCode、days 選填）                                                                     |
-| settings     | `key`（固定 `'app'`） | referenceDestinationId、lastBackupAt、nickname、onboardedAt、lastGame（上次開局設定，只作預填，不入備份） |
-| games        | `id`, index `status`  | 四人牌局：開局規則快照、4 位玩家、起始莊家、rounds[]（每局輸入及收付）；同一時間最多一個 `active`         |
+| Table        | Key / index                         | 內容                                                                                                      |
+| ------------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| records      | `id`, index `date`、`source.gameId` | MahjongRecord；由牌局寫入時有 `source`（gameId、原始貨幣、我的原始淨輸贏）                                |
+| destinations | `id`                                | Destination（airportCode、days 選填）                                                                     |
+| settings     | `key`（固定 `'app'`）               | referenceDestinationId、lastBackupAt、nickname、onboardedAt、lastGame（上次開局設定，只作預填，不入備份） |
+| games        | `id`, index `status`                | 四人牌局：開局規則快照、4 位玩家、起始莊家、rounds[]（每局輸入及收付）；同一時間最多一個 `active`         |
 
 全新安裝只建立空白 settings（不加目的地或紀錄），由 onboarding 引導。
 
@@ -77,11 +77,15 @@ IndexedDB → hooks.useLiveQuery → feature 頁面 → domain/calc 計算 → �
 | 1       | 初始 schema                                                                |
 | 2       | 索引不變；upgrade 為已安裝使用者寫入 `onboardedAt`，避免更新後被迫重新登記 |
 | 3       | 新增 `games` table；現有資料不變，無需 upgrade                             |
+| 4       | records 新增 `source.gameId` 索引（牌局寫入飛行紀錄防重複）；無需 upgrade  |
 
 牌局狀態（莊家、連莊、圈風、累計）不儲存，由 `domain/mahjong/game.replay` 重播 rounds 得出；
 撤銷上一局 = 刪除最後一局。`repo.addRound` 在 transaction 內按最新狀態重新計算並檢查加總為 0。
 換位（`kind: 'swap'`，收付全 0、不計局）：交換兩個座位上的玩家（`GameState.playerAt`）。rounds 的收付按座位，
 累計按玩家，故輸贏跟人；莊家位、圈風、局數不變；如涉及莊家位，連莊歸 0。`Game.me` 為玩家索引。
+寫入飛行紀錄（Q7）：`repo.writeGameToLedger` 只接受已結束牌局（或同時結束），以 `source.gameId` 防止同一局寫兩次；
+HKD 用淨輸贏，非 HKD 由使用者輸入港幣金額（不做匯率）。「已寫入」由紀錄推算，不另存於 game。
+修改該紀錄會保留 `source`；刪除後可再寫入。備份格式不變（`source` 為選填欄位），還原時拒絕同一局重複寫入。
 
 ## Migration 策略
 

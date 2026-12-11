@@ -6,6 +6,7 @@ import type { Players } from '../../domain/mahjong/game';
 import { SEATS, type Seat } from '../../domain/mahjong/types';
 import { isValidPlayerName } from '../../domain/mahjong/validate';
 import type { Settings } from '../../domain/types';
+import { GameHistory } from './GameHistory';
 import { QuickCalcSheet } from './QuickCalcSheet';
 import { PayoutTable, RulesPanel } from './RulesForm';
 import { DEFAULT_DRAFT, draftFromRules, draftToRules } from './rulesDraft';
@@ -105,6 +106,7 @@ export function NewGame({ last }: { last: NewGamePrefill | undefined }) {
           {s.start}
         </button>
       </form>
+      <GameHistory />
       {quick && <QuickCalcSheet initial={draft} onClose={() => setQuick(false)} />}
     </main>
   );

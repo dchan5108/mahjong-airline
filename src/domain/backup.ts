@@ -5,16 +5,17 @@ import {
   MAX_NOTE_LENGTH,
   MAX_TRIP_DAYS,
 } from '../config/app';
+import { MAHJONG_CURRENCIES, type MahjongCurrency } from '../config/mahjong/currency';
 import { isValidISODate } from './dates';
 import type { Game } from './mahjong/game';
 import { parseGame } from './mahjong/validate';
 import { isValidCents } from './money';
-import type { Destination, MahjongRecord, ResultType } from './types';
+import type { Destination, MahjongRecord, RecordSource, ResultType } from './types';
 
 /**
  * 備份格式版本，與 IndexedDB schema version 分開管理。
  * 只有備份 JSON 結構本身改變時才遞增，並須保留舊版本的讀取支援。
- * 新增「選填」欄位（例如 nickname）不需遞增：舊備份仍可還原。
+ * 新增「選填」欄位（例如 nickname、紀錄的 source）不需遞增：舊備份仍可還原。
  */
 export const BACKUP_FORMAT_VERSION = 2;
 /** v1：沒有牌局（仍可還原）；v2：加入 games。 */
@@ -50,6 +51,15 @@ export function createBackup(data: BackupData, now: Date = new Date()): BackupFi
       result: r.result,
       amountCents: r.amountCents,
       ...(r.note ? { note: r.note } : {}),
+      ...(r.source
+        ? {
+            source: {
+              gameId: r.source.gameId,
+              currency: r.source.currency,
+              netMinor: r.source.netMinor,
+            },
+          }
+        : {}),
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
     })),
@@ -100,9 +110,20 @@ export function isValidRecordAmount(result: ResultType, amountCents: unknown): b
   return result === 'draw' ? amountCents === 0 : isValidCents(amountCents);
 }
 
+function parseSource(v: unknown): RecordSource | null {
+  if (!isObj(v)) return null;
+  const { gameId, currency, netMinor } = v;
+  if (!isId(gameId)) return null;
+  if (!(MAHJONG_CURRENCIES as readonly unknown[]).includes(currency)) return null;
+  if (typeof netMinor !== 'number' || !Number.isSafeInteger(netMinor)) return null;
+  return { gameId, currency: currency as MahjongCurrency, netMinor };
+}
+
 function parseRecord(v: unknown): MahjongRecord | null {
   if (!isObj(v)) return null;
   const { id, date, result, amountCents, note, createdAt, updatedAt } = v;
+  const source = v.source === undefined ? undefined : parseSource(v.source);
+  if (source === null) return null;
   if (!isId(id) || !isValidISODate(date)) return null;
   if (typeof result !== 'string' || !RESULTS.includes(result as ResultType)) return null;
   if (!isValidRecordAmount(result as ResultType, amountCents)) return null;
@@ -115,6 +136,7 @@ function parseRecord(v: unknown): MahjongRecord | null {
     result: result as ResultType,
     amountCents: amountCents as number,
     ...(note ? { note } : {}),
+    ...(source ? { source } : {}),
     createdAt,
     updatedAt,
   };
@@ -174,6 +196,8 @@ export function parseBackup(json: unknown): ParseResult {
   if (games.filter((g) => g.status === 'active').length > 1)
     return fail('備份內有多於一場進行中牌局。');
   if (hasDuplicateIds(records)) return fail('備份內有重複嘅紀錄 ID。');
+  const sourceIds = records.flatMap((r) => (r.source ? [{ id: r.source.gameId }] : []));
+  if (hasDuplicateIds(sourceIds)) return fail('備份內有同一場牌局重複寫入嘅紀錄。');
   if (hasDuplicateIds(destinations)) return fail('備份內有重複嘅目的地 ID。');
 
   const settings = isObj(json.settings) ? json.settings : {};

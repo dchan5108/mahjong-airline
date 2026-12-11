@@ -43,10 +43,28 @@ describe('database', () => {
     v2.close();
 
     const v3 = openDb(name);
-    expect(v3.verno).toBe(3);
+    expect(v3.verno).toBe(4);
     expect(await v3.records.count()).toBe(1);
     expect(await v3.settings.get('app')).toMatchObject({ nickname: '阿明', onboardedAt: 1 });
     expect(await v3.games.count()).toBe(0);
+  });
+
+  it('migrates v3 to v4: keeps games and records, adds the source index', async () => {
+    const name = `migrate-v4-${++counter}`;
+    const v3 = new Dexie(name);
+    const stores = { records: 'id, date', destinations: 'id', settings: 'key' };
+    v3.version(1).stores(stores);
+    v3.version(2).stores(stores);
+    v3.version(3).stores({ ...stores, games: 'id, status' });
+    await v3.table('records').add(rec('2026-01-01', 'loss', 50000));
+    await v3.table('games').add({ id: 'g-old', status: 'finished' });
+    v3.close();
+
+    const v4 = openDb(name);
+    expect(v4.verno).toBe(4);
+    expect(await v4.records.count()).toBe(1);
+    expect(await v4.games.get('g-old')).toMatchObject({ status: 'finished' });
+    expect(await v4.records.where('source.gameId').equals('g-old').count()).toBe(0);
   });
 
   it('migrates v1 data to v2 without loss and skips onboarding for existing users', async () => {
@@ -61,7 +79,7 @@ describe('database', () => {
     v1.close();
 
     const v2 = openDb(name);
-    expect(v2.verno).toBe(3);
+    expect(v2.verno).toBe(4);
     expect(await v2.records.count()).toBe(1);
     expect(await v2.destinations.get('seed-tokyo')).toMatchObject({ budgetCents: 800000 });
     const settings = await v2.settings.get('app');
@@ -219,5 +237,64 @@ describe('games', () => {
     const restored = await targetDb.games.get(id);
     expect(restored?.rounds).toHaveLength(1);
     expect(restored?.status).toBe('active');
+  });
+});
+
+describe('writing a game to the flight log', () => {
+  const play = async (repo: ReturnType<typeof createRepo>, rules = hkRules) => {
+    const id = await repo.createGame({ ...newGame, rules });
+    // 丁（我，玩家 3）食 乙 3 番
+    await repo.addRound(id, { kind: 'win', winner: 3, selfDraw: false, discarder: 1, points: 3 });
+    return id;
+  };
+
+  it('writes my net once, finishing the game, and keeps the source on edit', async () => {
+    const db = openDb();
+    const repo = createRepo(db);
+    const id = await play(repo);
+    await expect(repo.writeGameToLedger(id, { me: 3, date: '2026-12-11' })).rejects.toThrow(); // 未結束又唔結束
+    const r = await repo.writeGameToLedger(id, { me: 3, date: '2026-12-11' }, { finish: true });
+    expect(r.ok).toBe(true);
+    expect((await db.games.get(id))?.status).toBe('finished');
+    const [record] = await db.records.toArray();
+    expect(record).toMatchObject({
+      result: 'win',
+      amountCents: 1600,
+      source: { gameId: id, currency: 'HKD', netMinor: 1600 },
+    });
+
+    expect(await repo.writeGameToLedger(id, { me: 3, date: '2026-12-11' })).toEqual({
+      ok: false,
+      error: 'alreadyWritten',
+    });
+    expect(await db.records.count()).toBe(1);
+
+    if (!record) throw new Error('missing record');
+    await repo.updateRecord(record.id, { date: '2026-12-12', result: 'win', amountCents: 1500 });
+    expect((await db.records.get(record.id))?.source?.gameId).toBe(id);
+
+    // 刪除紀錄後可以再寫入
+    await repo.deleteRecord(record.id);
+    expect((await repo.writeGameToLedger(id, { me: 1, date: '2026-12-11' })).ok).toBe(true);
+    expect((await db.records.toArray())[0]).toMatchObject({ result: 'loss', amountCents: 1600 });
+  });
+
+  it('needs a manual HKD amount for non-HKD games', async () => {
+    const db = openDb();
+    const repo = createRepo(db);
+    const id = await play(repo, { ...hkRules, currency: 'AUD' });
+    await repo.finishGame(id);
+    expect(await repo.writeGameToLedger(id, { me: 3, date: '2026-12-11' })).toEqual({
+      ok: false,
+      error: 'hkdRequired',
+    });
+    expect(
+      (await repo.writeGameToLedger(id, { me: 3, date: '2026-12-11', hkdCents: 8000 })).ok,
+    ).toBe(true);
+    expect((await db.records.toArray())[0]).toMatchObject({
+      result: 'win',
+      amountCents: 8000,
+      source: { currency: 'AUD', netMinor: 1600 },
+    });
   });
 });

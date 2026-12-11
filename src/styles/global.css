@@ -1229,3 +1229,44 @@ select {
   border-left-color: var(--color-jade);
   background: var(--bg-subtle);
 }
+
+/* 過往牌局 */
+.history-list {
+  padding: 0; /* 覆寫 .card 內距，分隔線貼邊 */
+}
+
+.history-row {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+}
+
+.history-row + .history-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.history-head .muted {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-nets {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-nets [data-me] {
+  font-weight: 700;
+}

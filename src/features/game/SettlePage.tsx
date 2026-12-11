@@ -7,6 +7,7 @@ import { formatMinor } from '../../domain/mahjong/money';
 import { settle } from '../../domain/mahjong/settle';
 import { SEATS } from '../../domain/mahjong/types';
 import { href, navigate } from '../../route';
+import { LedgerForm } from './LedgerForm';
 
 const s = t.game.settle;
 
@@ -79,6 +80,12 @@ function Settlement({ game }: { game: Game }) {
         {s.copy}
       </button>
       {copied && <p className="muted game-detail">{copied}</p>}
+      <section aria-labelledby="settle-ledger">
+        <h2 id="settle-ledger" className="section-title">
+          {t.game.ledger.title}
+        </h2>
+        <LedgerForm game={game} finish onDone={() => navigate('game')} />
+      </section>
       <button type="button" className="btn danger" onClick={finish}>
         {s.finish}
       </button>

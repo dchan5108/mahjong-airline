@@ -189,9 +189,13 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await page.getByRole('link', { name: '找數' }).click();
   await expect(page.getByRole('heading', { name: '機艙結算' })).toBeVisible();
   await expect(page.getByText('C → Ben')).toBeVisible();
-  await page.getByRole('button', { name: '結束牌局' }).click();
-  // 結束後牌局分頁回到開局
+  // 寫入飛行紀錄並結束（我 = D，本場打和）→ 過往牌局顯示已寫入
+  await expect(page.getByText('我本場 HK$0')).toBeVisible();
+  await page.getByRole('button', { name: '寫入飛行紀錄並結束牌局' }).click();
   await expect(page.getByRole('button', { name: '開始牌局' })).toBeVisible();
+  const history = page.getByRole('region', { name: '過往牌局' });
+  await expect(history).toContainText('已寫入飛行紀錄 ✓');
+  await expect(history).toContainText('Ben +16');
 
   // 牌桌「開新牌局」：沿用玩家及玩法 → 直接開新一局；唔沿用玩家 → 回到開局（預設 A–D）
   await page.getByRole('button', { name: '開始牌局' }).click();

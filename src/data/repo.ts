@@ -9,6 +9,7 @@ import {
   type ScoreResult,
   scoreRound,
 } from '../domain/mahjong/game';
+import { type LedgerError, ledgerEntry } from '../domain/mahjong/ledger';
 import type { Seat } from '../domain/mahjong/types';
 import { isValidPlayerName } from '../domain/mahjong/validate';
 import type { Destination, MahjongRecord, Settings } from '../domain/types';
@@ -18,6 +19,14 @@ import { type AppDatabase, db as defaultDb } from './db';
 
 export type RecordInput = Pick<MahjongRecord, 'date' | 'result' | 'amountCents' | 'note'>;
 export type DestinationInput = Omit<Destination, 'id'>;
+export interface LedgerInput {
+  date: MahjongRecord['date'];
+  note?: string;
+  /** 「我」的玩家索引。 */
+  me: Seat;
+  /** 非 HKD 牌局手動輸入的港幣金額（仙）。 */
+  hkdCents?: number | null;
+}
 export interface NewGameInput {
   rules: GameRules;
   players: Players;
@@ -56,6 +65,8 @@ export function createRepo(db: AppDatabase = defaultDb) {
           id,
           ...rest,
           ...cleanNote(note),
+          // 由牌局寫入的紀錄修改金額後仍保留來源，避免同一局再被寫入。
+          ...(existing.source ? { source: existing.source } : {}),
           createdAt: existing.createdAt,
           updatedAt: now,
         });
@@ -152,6 +163,39 @@ export function createRepo(db: AppDatabase = defaultDb) {
           players: players.map((p) => p.trim()) as Players,
           updatedAt: now,
         });
+      });
+    },
+
+    /**
+     * 牌局寫入飛行紀錄：每局最多一筆（以 source.gameId 檢查）。
+     * finish = 同時結束進行中牌局；未結束又不結束則拒絕，確保淨輸贏已是最終數字。
+     */
+    async writeGameToLedger(
+      gameId: string,
+      input: LedgerInput,
+      { finish = false } = {},
+      now = Date.now(),
+    ): Promise<{ ok: true; id: string } | { ok: false; error: LedgerError | 'alreadyWritten' }> {
+      return db.transaction('rw', db.records, db.games, async () => {
+        const game = await db.games.get(gameId);
+        if (!game) throw new Error('牌局不存在');
+        if (game.status === 'active' && !finish) throw new Error('牌局未結束');
+        if (await db.records.where('source.gameId').equals(gameId).count())
+          return { ok: false as const, error: 'alreadyWritten' as const };
+        const result = ledgerEntry(game, input.me, input.hkdCents);
+        if (!result.ok) return result;
+        const id = crypto.randomUUID();
+        await db.records.add({
+          id,
+          date: input.date,
+          ...result.entry,
+          ...cleanNote(input.note),
+          createdAt: now,
+          updatedAt: now,
+        });
+        if (game.status === 'active')
+          await db.games.put({ ...game, status: 'finished', finishedAt: now, updatedAt: now });
+        return { ok: true as const, id };
       });
     },
 
