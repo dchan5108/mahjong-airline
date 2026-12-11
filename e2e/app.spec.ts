@@ -90,7 +90,15 @@ test('old URLs redirect to flight log and pages fit 375–430px without sideways
 
   for (const width of [375, 390, 402, 430]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const hash of ['#/', '#/trips', '#/game', '#/game/quick', '#/log', '#/settings']) {
+    for (const hash of [
+      '#/',
+      '#/trips',
+      '#/game',
+      '#/game/quick',
+      '#/game/new',
+      '#/log',
+      '#/settings',
+    ]) {
       await page.goto(`/${hash}`);
       await page.waitForLoadState('networkidle');
       const overflow = await page.evaluate(
@@ -115,7 +123,41 @@ test('quick calculator shows Hong Kong and Taiwan payouts', async ({ page }) => 
   await page.getByRole('button', { name: '半銃' }).click();
   await expect(result).toContainText('其他兩家各付');
   // 台灣：100/20，3 台放槍 = NT$160
-  await page.getByRole('button', { name: '台灣' }).click();
+  await page.getByRole('button', { name: '台灣麻將' }).click();
   await expect(result).toContainText('放槍者付');
   await expect(result).toContainText('160');
+});
+
+test('four-player game: score, draw, undo, autosave, settle and finish', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  await skipCheckIn(page);
+  await page.getByRole('link', { name: '牌局' }).click();
+  await page.getByRole('link', { name: /四人牌局/ }).click();
+  await page.getByRole('button', { name: '邊位係我？丁' }).click();
+  await page.getByRole('button', { name: '開始牌局' }).click();
+  await expect(page.getByText(/點食糊玩家記分/)).toBeVisible();
+
+  // 香港預設：五一、半辣上、全銃；乙食丙 3 番 → 丙付 HK$16
+  await page.getByRole('button', { name: /乙/ }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: '丙' }).click();
+  await expect(sheet).toContainText('加總 = 0');
+  await sheet.getByRole('button', { name: '確認本局' }).click();
+  await expect(page.getByRole('button', { name: /乙/ })).toContainText('+16');
+  await expect(page.getByRole('button', { name: /丙/ })).toContainText('−16');
+
+  await page.getByRole('button', { name: '流局' }).click();
+  await expect(page.locator('.game-log')).toContainText('流局');
+  await page.getByRole('button', { name: '撤銷上一局' }).click();
+  await expect(page.locator('.game-log')).not.toContainText('流局');
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: /乙/ })).toContainText('+16');
+
+  await page.getByRole('link', { name: '找數' }).click();
+  await expect(page.getByRole('heading', { name: '機艙結算' })).toBeVisible();
+  await expect(page.getByText('丙 → 乙')).toBeVisible();
+  await page.getByRole('button', { name: '結束牌局' }).click();
+  await expect(page.getByRole('heading', { name: '牌局', exact: true })).toBeVisible();
+  await expect(page.getByText('繼續牌局')).toHaveCount(0);
 });

@@ -11,7 +11,8 @@ src/
     dashboard/           首頁
     trips/               心儀目的地、destinationForm（與 onboarding 共用驗證）、Forecast
     log/                 飛行紀錄：記帳表單、統計、圖表、列表（同一時間範圍）
-    game/                牌局中心、快速計數；controls（Segmented、Stepper，香港／台灣共用）
+    game/                牌局中心、快速計數、開局、四方位記分（WinSheet bottom sheet）、找數；
+                         RulesForm／rulesDraft（規則表單，快速計數及開局共用）、controls（Segmented、Stepper）
     settings/            暱稱、備份還原
   components/            跨頁共用：BoardingPass、TicketArt（麻雀牌、條碼）、icons（全部內嵌 SVG 圖示）、UpdateBanner、useFormGuard
   domain/                純函數業務邏輯，無 React / IndexedDB 依賴
@@ -20,7 +21,8 @@ src/
     dates.ts             香港日曆日、日期驗證
     calc.ts              所有統計、旅行換算、參考目的地 fallback、未來預測（唯一來源）
     backup.ts            備份格式、匯入驗證
-    mahjong/             麻雀賠付（唯一來源）：hk.ts、tw.ts、common.ts（截糊、莊家輪替、加總為 0 檢查）、money.ts（HKD／AUD／TWD 最小單位）
+    mahjong/             麻雀賠付（唯一來源）：hk.ts、tw.ts、common.ts（截糊、莊家輪替、加總為 0 檢查）、money.ts（HKD／AUD／TWD 最小單位）、
+                         game.ts（牌局重播、逐局計分、驗證）、settle.ts（找數，最少轉帳）、validate.ts（備份牌局驗證）
   data/
     db.ts                Dexie schema、版本、首次 seed
     repo.ts              所有寫入操作
@@ -59,13 +61,14 @@ IndexedDB → hooks.useLiveQuery → feature 頁面 → domain/calc 計算 → �
   歷史參考 = 最近 6 個完整香港月份（不含今個月）總輸減總贏 ÷ 6（淨贏為負）；
   最早紀錄須不遲於該段第一日，否則視為歷史不足。
 
-## IndexedDB schema（Dexie version 2）
+## IndexedDB schema（Dexie version 3）
 
 | Table        | Key / index           | 內容                                                        |
 | ------------ | --------------------- | ----------------------------------------------------------- |
 | records      | `id`, index `date`    | MahjongRecord                                               |
 | destinations | `id`                  | Destination（airportCode、days 選填）                       |
-| settings     | `key`（固定 `'app'`） | referenceDestinationId、lastBackupAt、nickname、onboardedAt |
+| settings     | `key`（固定 `'app'`） | referenceDestinationId、lastBackupAt、nickname、onboardedAt、lastGame（上次開局設定，只作預填，不入備份） |
+| games        | `id`, index `status`  | 四人牌局：開局規則快照、4 位玩家、起始莊家、rounds[]（每局輸入及收付）；同一時間最多一個 `active` |
 
 全新安裝只建立空白 settings（不加目的地或紀錄），由 onboarding 引導。
 
@@ -73,6 +76,10 @@ IndexedDB → hooks.useLiveQuery → feature 頁面 → domain/calc 計算 → �
 | ------- | -------------------------------------------------------------------------- |
 | 1       | 初始 schema                                                                |
 | 2       | 索引不變；upgrade 為已安裝使用者寫入 `onboardedAt`，避免更新後被迫重新登記 |
+| 3       | 新增 `games` table；現有資料不變，無需 upgrade                             |
+
+牌局狀態（莊家、連莊、圈風、累計）不儲存，由 `domain/mahjong/game.replay` 重播 rounds 得出；
+撤銷上一局 = 刪除最後一局。`repo.addRound` 在 transaction 內按最新狀態重新計算並檢查加總為 0。
 
 ## Migration 策略
 
@@ -85,7 +92,8 @@ IndexedDB → hooks.useLiveQuery → feature 頁面 → domain/calc 計算 → �
 5. 記錄於 CHANGELOG。
 
 **備份格式版本與 DB version 分開**：`createBackup` 逐欄輸出，內部 DB 改動不一定影響備份格式。
-備份格式仍為 v1：nickname 及 days 屬選填欄位，舊備份可照常還原；還原後視為已登記。
+備份格式 v2 加入 `games`（每局收付會重新計算驗證，不一致即拒絕）；v1 備份（沒有牌局）仍可還原。
+nickname 及 days 屬選填欄位；還原後視為已登記。
 
 ## PWA 及 cache
 

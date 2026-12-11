@@ -1,8 +1,11 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { APP_ID } from '../config/app';
+import type { Game } from '../domain/mahjong/game';
 import type { Destination, MahjongRecord, Settings } from '../domain/types';
 
 const STORES = { records: 'id, date', destinations: 'id', settings: 'key' };
+/** v3：新增四人牌局。每局紀錄存在 game 入面，不另開 table。 */
+const STORES_V3 = { ...STORES, games: 'id, status' };
 
 /**
  * IndexedDB schema。
@@ -13,6 +16,7 @@ export class AppDatabase extends Dexie {
   records!: EntityTable<MahjongRecord, 'id'>;
   destinations!: EntityTable<Destination, 'id'>;
   settings!: EntityTable<Settings, 'key'>;
+  games!: EntityTable<Game, 'id'>;
 
   constructor(name: string = APP_ID) {
     super(name);
@@ -25,6 +29,8 @@ export class AppDatabase extends Dexie {
         const current = await settings.get('app');
         await settings.put({ ...(current ?? { key: 'app' }), onboardedAt: Date.now() });
       });
+    // v3：只新增 games table，不改動現有資料，無需 upgrade。
+    this.version(3).stores(STORES_V3);
     // 只在全新安裝時執行（不會加入任何目的地或紀錄）。
     this.on('populate', (tx) => {
       tx.table('settings').add({ key: 'app' } satisfies Settings);

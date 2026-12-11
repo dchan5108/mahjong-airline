@@ -1,8 +1,10 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
+import { HK_DEFAULTS } from '../config/mahjong/hk';
 import { createBackup, parseBackup } from '../domain/backup';
 import { summarize } from '../domain/calc';
+import { type Game, type GameRules, type Players, replay } from '../domain/mahjong/game';
 import { rec } from '../domain/testFixtures';
 import { AppDatabase } from './db';
 import { createRepo } from './repo';
@@ -30,6 +32,23 @@ describe('database', () => {
     expect((await db.settings.get('app'))?.onboardedAt).toBeUndefined();
   });
 
+  it('migrates v2 data to v3 without loss and adds an empty games table', async () => {
+    const name = `migrate-v3-${++counter}`;
+    const v2 = new Dexie(name);
+    const stores = { records: 'id, date', destinations: 'id', settings: 'key' };
+    v2.version(1).stores(stores);
+    v2.version(2).stores(stores);
+    await v2.table('records').add(rec('2026-01-01', 'loss', 50000));
+    await v2.table('settings').add({ key: 'app', nickname: '阿明', onboardedAt: 1 });
+    v2.close();
+
+    const v3 = openDb(name);
+    expect(v3.verno).toBe(3);
+    expect(await v3.records.count()).toBe(1);
+    expect(await v3.settings.get('app')).toMatchObject({ nickname: '阿明', onboardedAt: 1 });
+    expect(await v3.games.count()).toBe(0);
+  });
+
   it('migrates v1 data to v2 without loss and skips onboarding for existing users', async () => {
     const name = `migrate-${++counter}`;
     const v1 = new Dexie(name);
@@ -42,7 +61,7 @@ describe('database', () => {
     v1.close();
 
     const v2 = openDb(name);
-    expect(v2.verno).toBe(2);
+    expect(v2.verno).toBe(3);
     expect(await v2.records.count()).toBe(1);
     expect(await v2.destinations.get('seed-tokyo')).toMatchObject({ budgetCents: 800000 });
     const settings = await v2.settings.get('app');
@@ -111,5 +130,82 @@ describe('repo', () => {
       repo.replaceAll({ records: [duplicate, duplicate], destinations: [] }),
     ).rejects.toThrow();
     expect(await db.records.toArray()).toEqual(before);
+  });
+});
+
+const hkRules: GameRules = {
+  variant: 'hk',
+  currency: 'HKD',
+  stake: 'five-one',
+  hk: { ...HK_DEFAULTS, unitMinor: 100 },
+};
+const newGame = {
+  rules: hkRules,
+  players: ['甲', '乙', '丙', '丁'] as Players,
+  me: 3 as const,
+  initialDealer: 0 as const,
+};
+
+describe('games', () => {
+  it('creates a game, records rounds, undoes and finishes', async () => {
+    const db = openDb();
+    const repo = createRepo(db);
+    const id = await repo.createGame(newGame, 1000);
+    expect((await db.settings.get('app'))?.lastGame).toMatchObject({ me: 3 });
+
+    const r = await repo.addRound(id, {
+      kind: 'win',
+      winner: 1,
+      selfDraw: false,
+      discarder: 3,
+      points: 3,
+    });
+    expect(r.ok).toBe(true);
+    await repo.addRound(id, { kind: 'draw' });
+    let game = await db.games.get(id);
+    expect(game?.rounds).toHaveLength(2);
+    expect(replay(game as Game).scores).toEqual([0, 1600, 0, -1600]);
+
+    await repo.undoLastRound(id);
+    game = await db.games.get(id);
+    expect(game?.rounds).toHaveLength(1);
+
+    await repo.finishGame(id, 5000);
+    expect(await db.games.get(id)).toMatchObject({ status: 'finished', finishedAt: 5000 });
+    await expect(repo.addRound(id, { kind: 'draw' })).rejects.toThrow();
+  });
+
+  it('rejects invalid rounds without saving', async () => {
+    const db = openDb();
+    const repo = createRepo(db);
+    const id = await repo.createGame(newGame);
+    const r = await repo.addRound(id, { kind: 'win', winner: 1, selfDraw: true, points: 1 });
+    expect(r).toEqual({ ok: false, error: 'belowMinFan' });
+    expect((await db.games.get(id))?.rounds).toHaveLength(0);
+  });
+
+  it('keeps only one active game', async () => {
+    const db = openDb();
+    const repo = createRepo(db);
+    const first = await repo.createGame(newGame);
+    const second = await repo.createGame(newGame);
+    expect((await db.games.get(first))?.status).toBe('finished');
+    expect((await db.games.get(second))?.status).toBe('active');
+  });
+
+  it('includes games in backup and restore', async () => {
+    const source = createRepo(openDb());
+    const id = await source.createGame(newGame);
+    await source.addRound(id, { kind: 'win', winner: 0, selfDraw: true, points: 4 });
+    const file = JSON.parse(JSON.stringify(createBackup(await source.readBackupData())));
+    expect(file.formatVersion).toBe(2);
+    const parsed = parseBackup(file);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const targetDb = openDb();
+    await createRepo(targetDb).replaceAll(parsed.data);
+    const restored = await targetDb.games.get(id);
+    expect(restored?.rounds).toHaveLength(1);
+    expect(restored?.status).toBe('active');
   });
 });

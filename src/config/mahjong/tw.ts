@@ -12,3 +12,6 @@ export const TW_BASE_PRESETS = [
 export const TW_CAP_OPTIONS = [0, 8, 16, 24] as const;
 
 export const TW_DEFAULTS = { base: 100, perTai: 20, capTai: 0 };
+
+/** 單局台數上限（輸入及備份驗證用）。 */
+export const TW_MAX_TAI = 99;

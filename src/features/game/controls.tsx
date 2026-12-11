@@ -1,7 +1,7 @@
 import { t } from '../../content/zh-HK';
 
 /** 牌局共用控制項：分段選擇及加減器（香港／台灣共用）。 */
-export function Segmented<T extends string | number>({
+export function Segmented<T extends string | number | boolean>({
   label,
   value,
   options,

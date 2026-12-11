@@ -32,3 +32,5 @@ export const HK_DEFAULTS = {
 
 /** 開啟莊家加番時的番數（Q6：只套用於莊家本人食糊）。 */
 export const HK_DEALER_BONUS_FAN = 1;
+/** 莊家加番上限（備份驗證用）。 */
+export const HK_MAX_DEALER_BONUS_FAN = 3;

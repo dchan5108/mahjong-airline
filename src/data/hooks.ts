@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import type { Game } from '../domain/mahjong/game';
 import type { Destination, MahjongRecord, Settings } from '../domain/types';
 import { db } from './db';
 
@@ -16,4 +17,12 @@ export function useDestinations(): Destination[] | undefined {
 
 export function useSettings(): Settings | undefined {
   return useLiveQuery(async () => (await db.settings.get('app')) ?? { key: 'app' as const }, []);
+}
+
+/** 進行中的牌局；沒有則為 null，載入中為 undefined。 */
+export function useActiveGame(): Game | null | undefined {
+  return useLiveQuery(
+    async () => (await db.games.where('status').equals('active').first()) ?? null,
+    [],
+  );
 }

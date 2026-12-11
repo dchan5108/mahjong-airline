@@ -6,6 +6,8 @@ import {
   MAX_TRIP_DAYS,
 } from '../config/app';
 import { isValidISODate } from './dates';
+import type { Game } from './mahjong/game';
+import { parseGame } from './mahjong/validate';
 import { isValidCents } from './money';
 import type { Destination, MahjongRecord, ResultType } from './types';
 
@@ -14,26 +16,30 @@ import type { Destination, MahjongRecord, ResultType } from './types';
  * 只有備份 JSON 結構本身改變時才遞增，並須保留舊版本的讀取支援。
  * 新增「選填」欄位（例如 nickname）不需遞增：舊備份仍可還原。
  */
-export const BACKUP_FORMAT_VERSION = 1;
+export const BACKUP_FORMAT_VERSION = 2;
+/** v1：沒有牌局（仍可還原）；v2：加入 games。 */
+const SUPPORTED_VERSIONS: readonly unknown[] = [1, 2];
 
 export interface BackupData {
   records: MahjongRecord[];
   destinations: Destination[];
+  games?: Game[];
   referenceDestinationId?: string;
   nickname?: string;
 }
 
-export interface BackupFileV1 {
+export interface BackupFileV2 {
   app: typeof APP_ID;
-  formatVersion: 1;
+  formatVersion: 2;
   exportedAt: string;
   records: MahjongRecord[];
   destinations: Destination[];
+  games: Game[];
   settings: { referenceDestinationId?: string; nickname?: string };
 }
 
 /** 明確逐欄輸出，避免內部 DB 欄位意外洩漏或改變備份格式。 */
-export function createBackup(data: BackupData, now: Date = new Date()): BackupFileV1 {
+export function createBackup(data: BackupData, now: Date = new Date()): BackupFileV2 {
   return {
     app: APP_ID,
     formatVersion: BACKUP_FORMAT_VERSION,
@@ -54,6 +60,11 @@ export function createBackup(data: BackupData, now: Date = new Date()): BackupFi
       ...(d.days ? { days: d.days } : {}),
       budgetCents: d.budgetCents,
     })),
+    // parseGame 逐欄重建，只輸出已知欄位；無效牌局（理論上不會出現）不匯出。
+    games: (data.games ?? []).flatMap((g) => {
+      const clean = parseGame(g);
+      return clean ? [clean] : [];
+    }),
     settings: {
       ...(data.referenceDestinationId
         ? { referenceDestinationId: data.referenceDestinationId }
@@ -135,8 +146,9 @@ function hasDuplicateIds(items: readonly { id: string }[]): boolean {
 export function parseBackup(json: unknown): ParseResult {
   const fail = (error: string): ParseResult => ({ ok: false, error });
   if (!isObj(json) || json.app !== APP_ID) return fail('唔係麻雀航空嘅備份檔案。');
-  if (json.formatVersion !== BACKUP_FORMAT_VERSION)
+  if (!SUPPORTED_VERSIONS.includes(json.formatVersion))
     return fail(`唔支援呢個備份版本（${String(json.formatVersion)}）。`);
+  if (json.formatVersion !== 1 && !Array.isArray(json.games)) return fail('備份內容唔完整。');
   if (!Array.isArray(json.records) || !Array.isArray(json.destinations))
     return fail('備份內容唔完整。');
 
@@ -152,6 +164,15 @@ export function parseBackup(json: unknown): ParseResult {
     if (!d) return fail(`第 ${i + 1} 個目的地格式無效。`);
     destinations.push(d);
   }
+  const games: Game[] = [];
+  for (const [i, raw] of (Array.isArray(json.games) ? json.games : []).entries()) {
+    const g = parseGame(raw);
+    if (!g) return fail(`第 ${i + 1} 場牌局格式無效。`);
+    games.push(g);
+  }
+  if (hasDuplicateIds(games)) return fail('備份內有重複嘅牌局 ID。');
+  if (games.filter((g) => g.status === 'active').length > 1)
+    return fail('備份內有多於一場進行中牌局。');
   if (hasDuplicateIds(records)) return fail('備份內有重複嘅紀錄 ID。');
   if (hasDuplicateIds(destinations)) return fail('備份內有重複嘅目的地 ID。');
 
@@ -166,6 +187,7 @@ export function parseBackup(json: unknown): ParseResult {
     data: {
       records,
       destinations,
+      games,
       ...(referenceDestinationId ? { referenceDestinationId } : {}),
       ...(nickname ? { nickname } : {}),
     },

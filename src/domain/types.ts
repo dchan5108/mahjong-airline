@@ -1,3 +1,6 @@
+import type { GameRules, Players } from './mahjong/game';
+import type { Seat } from './mahjong/types';
+
 /** 香港日曆日，格式 'YYYY-MM-DD'。不含時區，避免裝置時區造成偏移。 */
 export type ISODate = string;
 /** 整數港幣仙。 */
@@ -33,4 +36,6 @@ export interface Settings {
   nickname?: string;
   /** 完成或跳過首次登記的時間；未有即顯示 onboarding。 */
   onboardedAt?: number;
+  /** 上次開局的設定，用作下次開局預填（不包括在備份）。 */
+  lastGame?: { rules: GameRules; players: Players; me?: Seat };
 }
