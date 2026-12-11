@@ -797,25 +797,45 @@ select {
 
 /* 四方位記分 */
 .game-table-page {
-  padding-bottom: var(--touch-min);
+  gap: var(--space-3);
+}
+
+/* 牌局功能面板（圖示 + 文字） */
+.game-panel {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.game-panel > * {
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) 2px;
+  border: 0;
+  background: none;
+  color: var(--color-jade);
+  font-size: var(--text-xs);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.game-panel > :disabled {
+  color: var(--text-secondary);
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .felt {
-  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
-  padding: 0 var(--space-2) var(--space-4);
+  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--space-3) var(--space-2);
   border-radius: var(--radius-md);
   background: var(--color-felt);
-  color: var(--text-on-jade);
-}
-
-.felt-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}
-
-.felt-header .icon-btn {
   color: var(--text-on-jade);
 }
 
@@ -862,16 +882,9 @@ select {
   color: var(--text-on-jade);
 }
 
-.felt-hint {
-  margin: var(--space-3) 0 0;
-  text-align: center;
-  font-size: var(--text-xs);
-  opacity: 0.85;
-}
-
 .seat {
   width: 100%;
-  min-height: 160px;
+  min-height: 170px;
   display: grid;
   align-content: center;
   justify-items: center;
@@ -901,7 +914,7 @@ select {
 }
 
 .seat strong {
-  font-size: var(--text-xl);
+  font-size: min(var(--text-xxl), 8.5vw);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -917,37 +930,6 @@ select {
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--color-border);
   font-size: var(--text-sm);
-}
-
-.game-toolbar {
-  position: fixed;
-  inset: auto 0 calc(var(--nav-height) + env(safe-area-inset-bottom)) 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  background: var(--bg-card);
-  border-top: 1px solid var(--color-border);
-  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
-}
-
-.game-toolbar > * {
-  min-height: var(--touch-min);
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: none;
-  color: var(--text-primary);
-  font-size: var(--text-sm);
-  text-decoration: none;
-}
-
-.game-toolbar a {
-  color: var(--color-jade);
-  font-weight: 700;
-}
-
-.game-toolbar button:disabled {
-  color: var(--text-secondary);
-  opacity: 0.6;
 }
 
 /* Bottom sheet */
@@ -1097,15 +1079,46 @@ select {
   cursor: not-allowed;
 }
 
-.game-ui .game-toolbar > * {
-  color: var(--color-jade);
-  font-weight: 600;
-}
-
 .swap-rename {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .swap-rename legend {
   margin-bottom: var(--space-2);
+}
+
+/* 食糊表格：左欄番／台數、右欄出銃者（點選直列） */
+.win-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.win-cols legend {
+  margin-bottom: var(--space-1);
+}
+
+.pick-list {
+  max-height: calc(5 * var(--touch-min) + 4 * var(--space-1));
+  display: grid;
+  gap: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pick-item {
+  min-height: var(--touch-min);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-item[aria-pressed="true"] {
+  border-color: var(--color-jade);
+  background: var(--color-jade);
+  color: var(--text-on-jade);
+  font-weight: 700;
 }

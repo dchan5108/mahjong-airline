@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { CalcIcon, LogIcon, SettleIcon, SwapIcon, UndoIcon } from '../../components/icons';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
 import {
@@ -79,6 +80,7 @@ export function Table({ game }: { game: Game }) {
   const [winner, setWinner] = useState<Seat | null>(null);
   const [swapping, setSwapping] = useState(false);
   const [quick, setQuick] = useState(false);
+  const [showLog, setShowLog] = useState(false);
   const state = replay(game);
   const steps = replaySteps(game);
   const layout = tableLayout(game.me === undefined ? undefined : seatOf(state, game.me));
@@ -99,19 +101,42 @@ export function Table({ game }: { game: Game }) {
 
   return (
     <main className="page game-ui game-table-page">
+      <nav className="game-panel" aria-label={g.title}>
+        <button
+          type="button"
+          disabled={!game.rounds.length}
+          onClick={() => {
+            if (confirm(tb.undoConfirm)) void repo.undoLastRound(game.id);
+          }}
+        >
+          <UndoIcon />
+          {tb.undo}
+        </button>
+        <button type="button" onClick={() => setSwapping(true)}>
+          <SwapIcon />
+          {tb.swap}
+        </button>
+        <button type="button" onClick={() => setQuick(true)}>
+          <CalcIcon />
+          {g.quick}
+        </button>
+        <button type="button" onClick={() => setShowLog(true)}>
+          <LogIcon />
+          {tb.log}
+        </button>
+        <a href={href('game/settle')}>
+          <SettleIcon />
+          {tb.settle}
+        </a>
+      </nav>
+
       <div className="felt">
-        <div className="felt-header">
-          <span>{rulesSummary(game.rules)}</span>
-        </div>
         <div className="felt-grid">
           <div className="felt-top">{card(layout.top)}</div>
           <div className="felt-left">{card(layout.left)}</div>
           <div className="felt-center">
             <strong>{g.circle(windName(circleWind(state)))}</strong>
-            <span>
-              {tb.round(state.roundNo)}
-              {state.dealer.streak > 0 && ` · ${tb.streak(state.dealer.streak)}`}
-            </span>
+            <span>{tb.round(state.roundNo)}</span>
             <button
               type="button"
               className="btn felt-btn"
@@ -123,16 +148,54 @@ export function Table({ game }: { game: Game }) {
           <div className="felt-right">{card(layout.right)}</div>
           <div className="felt-bottom">{card(layout.bottom)}</div>
         </div>
-        <p className="felt-hint">{tb.hint}</p>
       </div>
 
-      <section aria-labelledby="game-log">
-        <h2 id="game-log" className="section-title">
-          {tb.log}
-        </h2>
-        {game.rounds.length ? (
-          <ol className="list game-log" reversed>
-            {log.reverse().map((entry) => (
+      {showLog && (
+        <LogSheet
+          summary={rulesSummary(game.rules)}
+          log={log.reverse()}
+          onClose={() => setShowLog(false)}
+        />
+      )}
+      {quick && (
+        <QuickCalcSheet initial={draftFromRules(game.rules)} onClose={() => setQuick(false)} />
+      )}
+      {swapping && <SwapSheet game={game} state={state} onClose={() => setSwapping(false)} />}
+      {winner !== null && (
+        <WinSheet game={game} state={state} winner={winner} onClose={() => setWinner(null)} />
+      )}
+    </main>
+  );
+}
+
+/** 本場紀錄（收埋喺功能面板）。 */
+function LogSheet({
+  summary,
+  log,
+  onClose,
+}: {
+  summary: string;
+  log: { key: number; label: string; text: string }[];
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} className="sheet" aria-label={tb.log} onClose={onClose}>
+      <div className="sheet-body">
+        <div className="sheet-head">
+          <h2 className="sheet-title">{tb.log}</h2>
+          <button type="button" className="link" onClick={() => ref.current?.close()}>
+            {g.close}
+          </button>
+        </div>
+        <p className="muted">{summary}</p>
+        {log.length ? (
+          <ol className="list game-log">
+            {log.map((entry) => (
               <li key={entry.key} className="game-log-row">
                 <span>
                   {entry.label} {entry.text}
@@ -143,34 +206,7 @@ export function Table({ game }: { game: Game }) {
         ) : (
           <p className="muted">{tb.logEmpty}</p>
         )}
-      </section>
-
-      <nav className="game-toolbar" aria-label={g.title}>
-        <button
-          type="button"
-          disabled={!game.rounds.length}
-          onClick={() => {
-            if (confirm(tb.undoConfirm)) void repo.undoLastRound(game.id);
-          }}
-        >
-          {tb.undo}
-        </button>
-        <button type="button" onClick={() => setSwapping(true)}>
-          {tb.swap}
-        </button>
-        <button type="button" onClick={() => setQuick(true)}>
-          {g.quick}
-        </button>
-        <a href={href('game/settle')}>{tb.settle}</a>
-      </nav>
-
-      {quick && (
-        <QuickCalcSheet initial={draftFromRules(game.rules)} onClose={() => setQuick(false)} />
-      )}
-      {swapping && <SwapSheet game={game} state={state} onClose={() => setSwapping(false)} />}
-      {winner !== null && (
-        <WinSheet game={game} state={state} winner={winner} onClose={() => setWinner(null)} />
-      )}
-    </main>
+      </div>
+    </dialog>
   );
 }

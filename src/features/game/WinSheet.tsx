@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { HK_MAX_FAN } from '../../config/mahjong/hk';
+import { TW_PICK_MAX_TAI } from '../../config/mahjong/tw';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
 import { type Game, type GameState, type RoundInput, scoreRound } from '../../domain/mahjong/game';
 import { hkMultiWinEnabled } from '../../domain/mahjong/hk';
 import { formatMinor } from '../../domain/mahjong/money';
 import { SEATS, type Seat } from '../../domain/mahjong/types';
-import { PointsInput, Segmented, Stepper } from './controls';
+import { Stepper } from './controls';
 
 const g = t.game;
 
-/** 點食糊玩家後的 bottom sheet：揀出銃者、番／台數 → 預覽 → 確認。 */
+/** 點食糊玩家後的 bottom sheet：左欄番／台數、右欄出銃者（或自摸）→ 預覽 → 確認。 */
 export function WinSheet({
   game,
   state,
@@ -28,9 +29,18 @@ export function WinSheet({
   const variant = rules.variant;
   const minPoints = variant === 'hk' ? rules.hk.minFan : 0;
 
-  const [selfDraw, setSelfDraw] = useState(false);
-  const [discarder, setDiscarder] = useState<Seat | null>(null);
+  const pointList =
+    variant === 'hk'
+      ? Array.from(
+          { length: Math.max(0, rules.hk.capFan - minPoints + 1) },
+          (_, i) => minPoints + i,
+        )
+      : Array.from({ length: (rules.tw.capTai || TW_PICK_MAX_TAI) + 1 }, (_, i) => i);
+
+  /** 出銃者座位，或 'self' = 自摸。 */
+  const [who, setWho] = useState<Seat | 'self' | null>(null);
   const [points, setPoints] = useState(variant === 'hk' ? minPoints : 1);
+  const [multi, setMulti] = useState(false);
   const [extras, setExtras] = useState<{ seat: Seat; points: number }[]>([]);
   const [saving, setSaving] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
@@ -40,13 +50,15 @@ export function WinSheet({
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
-  const multiAllowed = variant === 'hk' && hkMultiWinEnabled(rules.hk) && !selfDraw;
+  const selfDraw = who === 'self';
+  const discarder = typeof who === 'number' ? who : null;
+  const multiAllowed = variant === 'hk' && hkMultiWinEnabled(rules.hk);
   const others = SEATS.filter((s) => s !== winner);
   const input: RoundInput | null = selfDraw
     ? { kind: 'win', winner, selfDraw: true, points }
     : discarder === null
       ? null
-      : extras.length
+      : multi && extras.length
         ? { kind: 'multiWin', discarder, winners: [{ seat: winner, points }, ...extras] }
         : { kind: 'win', winner, selfDraw: false, discarder, points };
   const result = input ? scoreRound(rules, state, input) : null;
@@ -69,9 +81,12 @@ export function WinSheet({
     if (saved.ok) onClose();
   };
 
-  const pickDiscarder = (seat: Seat) => {
-    setDiscarder(seat);
-    setExtras((xs) => xs.filter((x) => x.seat !== seat));
+  const pickWho = (next: Seat | 'self') => {
+    setWho(next);
+    if (next === 'self') {
+      setMulti(false);
+      setExtras([]);
+    } else setExtras((xs) => xs.filter((x) => x.seat !== next));
   };
 
   const toggleExtra = (seat: Seat) =>
@@ -81,48 +96,73 @@ export function WinSheet({
         : [...xs, { seat, points: minPoints }],
     );
 
+  const lastPoint = pointList[pointList.length - 1];
+  const pointLabel = (p: number) =>
+    variant === 'hk' && p === lastPoint ? g.sheet.capPlus(p) : String(p);
+
   return (
     <dialog ref={ref} className="sheet" aria-label={g.sheet.title(name(winner))} onClose={onClose}>
       <div className="sheet-body">
-        <h2 className="sheet-title">{g.sheet.title(name(winner))}</h2>
-        <Segmented
-          label={g.modeLabel}
-          value={selfDraw}
-          options={[
-            { value: false, label: g.mode.discard[variant] },
-            { value: true, label: g.mode.self },
-          ]}
-          onChange={(v) => {
-            setSelfDraw(v);
-            setExtras([]);
-          }}
-        />
-        {!selfDraw && (
-          <fieldset className="game-fieldset sheet-group">
-            <legend className="stepper-label">{g.sheet.discarder[variant]}</legend>
-            <div className="sheet-seats">
-              {others.map((seat) => (
+        <div className="sheet-head">
+          <h2 className="sheet-title">{g.sheet.title(name(winner))}</h2>
+          {multiAllowed && (
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={multi}
+              disabled={discarder === null}
+              onClick={() => {
+                setMulti(!multi);
+                setExtras([]);
+              }}
+            >
+              {g.sheet.multiToggle}
+            </button>
+          )}
+        </div>
+        <div className="win-cols">
+          <fieldset className="game-fieldset">
+            <legend className="stepper-label">{g.unit[variant]}</legend>
+            <div className="pick-list">
+              {pointList.map((p) => (
                 <button
-                  key={seat}
+                  key={p}
                   type="button"
-                  className="chip"
-                  aria-pressed={discarder === seat}
-                  onClick={() => pickDiscarder(seat)}
+                  className="pick-item"
+                  aria-pressed={points === p}
+                  onClick={() => setPoints(p)}
                 >
-                  {name(seat)}
+                  {pointLabel(p)}
                 </button>
               ))}
             </div>
           </fieldset>
-        )}
-        <PointsInput
-          variant={variant}
-          value={points}
-          onChange={setPoints}
-          minFan={minPoints}
-          capFan={variant === 'hk' ? rules.hk.capFan : undefined}
-        />
-        {multiAllowed && discarder !== null && (
+          <fieldset className="game-fieldset">
+            <legend className="stepper-label">{g.sheet.discarder[variant]}</legend>
+            <div className="pick-list">
+              {others.map((seat) => (
+                <button
+                  key={seat}
+                  type="button"
+                  className="pick-item"
+                  aria-pressed={who === seat}
+                  onClick={() => pickWho(seat)}
+                >
+                  {name(seat)}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="pick-item"
+                aria-pressed={selfDraw}
+                onClick={() => pickWho('self')}
+              >
+                {g.sheet.selfDraw}
+              </button>
+            </div>
+          </fieldset>
+        </div>
+        {multi && discarder !== null && (
           <fieldset className="game-fieldset sheet-group">
             <legend className="stepper-label">{g.sheet.moreWinners}</legend>
             <div className="sheet-seats">

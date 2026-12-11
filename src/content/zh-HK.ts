@@ -277,7 +277,6 @@ export const t = {
       undo: '撤銷上一局',
       undoConfirm: '撤銷上一局？',
       settle: '找數',
-      hint: '點食糊玩家記分 · 金框為莊家',
       log: '本場紀錄',
       logEmpty: '未有紀錄',
       logDraw: '流局',
@@ -302,6 +301,9 @@ export const t = {
     },
     sheet: {
       title: (name: string) => `${name} 食糊`,
+      selfDraw: '自摸',
+      multiToggle: '一炮多響',
+      capPlus: (n: number) => `${n}+`,
       discarder: { hk: '出銃者', tw: '放槍者' },
       moreWinners: '其他食糊者（一炮多響）',
       confirm: '確認本局',
