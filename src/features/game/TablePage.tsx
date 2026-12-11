@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   CalcIcon,
   LogIcon,
@@ -28,6 +28,7 @@ import { QuickCalcSheet } from './QuickCalcSheet';
 import { draftFromRules } from './rulesDraft';
 import { SwapSheet } from './SwapSheet';
 import { rulesSummary, windName } from './summary';
+import { useSheet } from './useSheet';
 import { WinSheet } from './WinSheet';
 
 const g = t.game;
@@ -222,17 +223,13 @@ function LogSheet({
   log: { key: number; label: string; text: string }[];
   onClose: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
+  const sheet = useSheet(onClose);
   return (
-    <dialog ref={ref} className="sheet" aria-label={tb.log} onClose={onClose}>
+    <dialog ref={sheet.ref} className="sheet" aria-label={tb.log} onClose={sheet.onClose}>
       <div className="sheet-body">
         <div className="sheet-head">
           <h2 className="sheet-title">{tb.log}</h2>
-          <button type="button" className="link" onClick={() => ref.current?.close()}>
+          <button type="button" className="link" onClick={() => sheet.close()}>
             {g.close}
           </button>
         </div>

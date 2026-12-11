@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { HK_MAX_FAN } from '../../config/mahjong/hk';
 import { TW_PICK_MAX_TAI } from '../../config/mahjong/tw';
 import { t } from '../../content/zh-HK';
@@ -8,6 +8,8 @@ import { hkMultiWinEnabled } from '../../domain/mahjong/hk';
 import { formatMinor } from '../../domain/mahjong/money';
 import { SEATS, type Seat } from '../../domain/mahjong/types';
 import { Stepper } from './controls';
+import { HelperSheet } from './HelperSheet';
+import { useSheet } from './useSheet';
 
 const g = t.game;
 
@@ -43,12 +45,8 @@ export function WinSheet({
   const [multi, setMulti] = useState(false);
   const [extras, setExtras] = useState<{ seat: Seat; points: number }[]>([]);
   const [saving, setSaving] = useState(false);
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
+  const [helper, setHelper] = useState(false);
+  const sheet = useSheet(onClose);
 
   const selfDraw = who === 'self';
   const discarder = typeof who === 'number' ? who : null;
@@ -101,7 +99,12 @@ export function WinSheet({
     variant === 'hk' && p === lastPoint ? g.sheet.capPlus(p) : String(p);
 
   return (
-    <dialog ref={ref} className="sheet" aria-label={g.sheet.title(name(winner))} onClose={onClose}>
+    <dialog
+      ref={sheet.ref}
+      className="sheet"
+      aria-label={g.sheet.title(name(winner))}
+      onClose={sheet.onClose}
+    >
       <div className="sheet-body">
         <div className="sheet-head">
           <h2 className="sheet-title">{g.sheet.title(name(winner))}</h2>
@@ -122,7 +125,12 @@ export function WinSheet({
         </div>
         <div className="win-cols">
           <fieldset className="game-fieldset">
-            <legend className="stepper-label">{g.unit[variant]}</legend>
+            <legend className="stepper-label">
+              {g.unit[variant]}{' '}
+              <button type="button" className="link" onClick={() => setHelper(true)}>
+                {g.helper.open[variant]}
+              </button>
+            </legend>
             <div className="pick-list">
               {pointList.map((p) => (
                 <button
@@ -211,7 +219,7 @@ export function WinSheet({
           {message}
         </p>
         <div className="sheet-actions">
-          <button type="button" className="btn" onClick={() => ref.current?.close()}>
+          <button type="button" className="btn" onClick={() => sheet.close()}>
             {g.sheet.cancel}
           </button>
           <button
@@ -224,6 +232,14 @@ export function WinSheet({
           </button>
         </div>
       </div>
+      {helper && (
+        <HelperSheet
+          variant={variant}
+          // 超過爆棚／列表上限按最後一格計；低於起糊照帶入，由確認時提示。
+          onApply={(n) => setPoints(Math.min(n, lastPoint ?? n))}
+          onClose={() => setHelper(false)}
+        />
+      )}
     </dialog>
   );
 }

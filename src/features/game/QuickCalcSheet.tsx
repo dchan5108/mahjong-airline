@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { HK_MAX_FAN } from '../../config/mahjong/hk';
+import { TW_MAX_TAI } from '../../config/mahjong/tw';
 import { t } from '../../content/zh-HK';
 import { hkMultiplier, hkPayout } from '../../domain/mahjong/hk';
 import { formatMinor } from '../../domain/mahjong/money';
 import { twDealerTai, twPayout } from '../../domain/mahjong/tw';
 import type { Deltas, PayResult } from '../../domain/mahjong/types';
 import { PointsInput, Segmented, Stepper } from './controls';
+import { HelperSheet } from './HelperSheet';
 import { PayoutTable, RulesPanel } from './RulesForm';
 import { draftToRules, type RulesDraft, type Variant } from './rulesDraft';
+import { useSheet } from './useSheet';
 
 type Mode = 'discard' | 'self';
 
@@ -44,11 +48,8 @@ export function QuickCalcSheet({ initial, onClose }: { initial: RulesDraft; onCl
   const [winnerDealer, setWinnerDealer] = useState(false);
   const [discarderDealer, setDiscarderDealer] = useState(false);
   const [streak, setStreak] = useState(0);
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
+  const [helper, setHelper] = useState(false);
+  const sheet = useSheet(onClose);
 
   const { variant, currency } = draft;
   const rules = draftToRules(draft);
@@ -88,11 +89,11 @@ export function QuickCalcSheet({ initial, onClose }: { initial: RulesDraft; onCl
   const [main, ...payers] = rows;
 
   return (
-    <dialog ref={ref} className="sheet" aria-label={g.quick} onClose={onClose}>
+    <dialog ref={sheet.ref} className="sheet" aria-label={g.quick} onClose={sheet.onClose}>
       <div className="sheet-body">
         <div className="sheet-head">
           <h2 className="sheet-title">{g.quick}</h2>
-          <button type="button" className="link" onClick={() => ref.current?.close()}>
+          <button type="button" className="link" onClick={() => sheet.close()}>
             {g.close}
           </button>
         </div>
@@ -109,6 +110,9 @@ export function QuickCalcSheet({ initial, onClose }: { initial: RulesDraft; onCl
             ]}
             onChange={setMode}
           />
+          <button type="button" className="link" onClick={() => setHelper(true)}>
+            {g.helper.open[variant]} · {g.helper.reference[variant]}
+          </button>
           <PointsInput
             variant={variant}
             value={variant === 'hk' ? fan : tai}
@@ -177,6 +181,15 @@ export function QuickCalcSheet({ initial, onClose }: { initial: RulesDraft; onCl
           </details>
         )}
       </div>
+      {helper && (
+        <HelperSheet
+          variant={variant}
+          onApply={(n) =>
+            variant === 'hk' ? setFan(Math.min(n, HK_MAX_FAN)) : setTai(Math.min(n, TW_MAX_TAI))
+          }
+          onClose={() => setHelper(false)}
+        />
+      )}
     </dialog>
   );
 }

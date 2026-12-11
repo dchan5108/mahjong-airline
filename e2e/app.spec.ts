@@ -155,6 +155,18 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   // 香港預設：五一、半辣上、全銃；B 食 C 3 番 → C 付 HK$16
   await seat('B').click();
   const sheet = page.getByRole('dialog');
+  // 計番助手：自摸已計入槓上開花；帶入 3 番（門前清 1 + 槓上開花 2）
+  await sheet.getByRole('button', { name: '計番', exact: true }).click();
+  const helper = page.getByRole('dialog', { name: '計番' });
+  await helper.getByRole('button', { name: /^門前清/ }).click();
+  await helper.getByRole('button', { name: /^槓上開花/ }).click();
+  await expect(helper.getByRole('button', { name: /^自摸/ })).toBeDisabled();
+  await expect(helper).toContainText('合計 3 番');
+  await helper.getByRole('button', { name: '帶入' }).click();
+  await expect(sheet.getByRole('button', { name: '3', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await sheet.getByRole('button', { name: 'C', exact: true }).click();
   await expect(sheet).toContainText('加總 = 0');
   await sheet.getByRole('button', { name: '確認本局' }).click();

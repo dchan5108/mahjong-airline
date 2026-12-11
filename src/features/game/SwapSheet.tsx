@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { MAX_PLAYER_NAME_LENGTH } from '../../config/app';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
@@ -7,6 +7,7 @@ import { seatWind } from '../../domain/mahjong/game';
 import { SEATS, type Seat } from '../../domain/mahjong/types';
 import { isValidPlayerName } from '../../domain/mahjong/validate';
 import { windName } from './summary';
+import { useSheet } from './useSheet';
 
 const sw = t.game.swap;
 
@@ -26,11 +27,7 @@ export function SwapSheet({
   const [picked, setPicked] = useState<Seat[]>([]);
   const [names, setNames] = useState<string[]>(() => [...game.players]);
   const [status, setStatus] = useState<string | null>(null);
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
+  const sheet = useSheet(onClose);
 
   const toggle = (seat: Seat) =>
     setPicked((p) => (p.includes(seat) ? p.filter((s) => s !== seat) : [...p, seat].slice(-2)));
@@ -39,7 +36,7 @@ export function SwapSheet({
     const [a, b] = picked;
     if (a === undefined || b === undefined) return;
     const saved = await repo.addRound(game.id, { kind: 'swap', a, b });
-    if (saved.ok) ref.current?.close();
+    if (saved.ok) sheet.close();
   };
 
   const namesValid = names.every(isValidPlayerName);
@@ -50,11 +47,11 @@ export function SwapSheet({
   };
 
   return (
-    <dialog ref={ref} className="sheet" aria-label={sw.title} onClose={onClose}>
+    <dialog ref={sheet.ref} className="sheet" aria-label={sw.title} onClose={sheet.onClose}>
       <div className="sheet-body">
         <div className="sheet-head">
           <h2 className="sheet-title">{sw.title}</h2>
-          <button type="button" className="link" onClick={() => ref.current?.close()}>
+          <button type="button" className="link" onClick={() => sheet.close()}>
             {t.game.close}
           </button>
         </div>

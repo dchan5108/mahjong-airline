@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { t } from '../../content/zh-HK';
+import { useSheet } from './useSheet';
 
 const n = t.game.newGame;
 
@@ -17,14 +18,10 @@ export function NewGameSheet({
   onClose: () => void;
 }) {
   const [keep, setKeep] = useState<KeepChoice>({ players: true, rules: true });
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
+  const sheet = useSheet(onClose);
 
   return (
-    <dialog ref={ref} className="sheet" aria-label={n.title} onClose={onClose}>
+    <dialog ref={sheet.ref} className="sheet" aria-label={n.title} onClose={sheet.onClose}>
       <div className="sheet-body">
         <h2 className="sheet-title">{n.title}</h2>
         <p className="muted">{n.note}</p>
@@ -42,7 +39,7 @@ export function NewGameSheet({
           ))}
         </div>
         <div className="sheet-actions">
-          <button type="button" className="btn" onClick={() => ref.current?.close()}>
+          <button type="button" className="btn" onClick={() => sheet.close()}>
             {t.game.sheet.cancel}
           </button>
           <button
@@ -50,7 +47,7 @@ export function NewGameSheet({
             className="btn primary"
             onClick={() => {
               onConfirm(keep);
-              ref.current?.close();
+              sheet.close();
             }}
           >
             {n.confirm}
