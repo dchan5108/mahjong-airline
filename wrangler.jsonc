@@ -6,5 +6,7 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist"
-  }
+  },
+  // 非 main 分支由 Workers Builds 執行 `wrangler preview` 建立預覽版，需要此區塊（可留空）。
+  "previews": {}
 }
