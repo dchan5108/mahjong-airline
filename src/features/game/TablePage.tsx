@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalcIcon, LogIcon, SettleIcon, SwapIcon, UndoIcon } from '../../components/icons';
+import {
+  CalcIcon,
+  LogIcon,
+  PlusIcon,
+  SettleIcon,
+  SwapIcon,
+  UndoIcon,
+} from '../../components/icons';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
 import {
@@ -16,6 +23,7 @@ import {
 import { formatMinor } from '../../domain/mahjong/money';
 import type { Seat } from '../../domain/mahjong/types';
 import { href } from '../../route';
+import { type KeepChoice, NewGameSheet } from './NewGameSheet';
 import { QuickCalcSheet } from './QuickCalcSheet';
 import { draftFromRules } from './rulesDraft';
 import { SwapSheet } from './SwapSheet';
@@ -79,11 +87,12 @@ function SeatCard({
   );
 }
 
-export function Table({ game }: { game: Game }) {
+export function Table({ game, onNewGame }: { game: Game; onNewGame: (keep: KeepChoice) => void }) {
   const [winner, setWinner] = useState<Seat | null>(null);
   const [swapping, setSwapping] = useState(false);
   const [quick, setQuick] = useState(false);
   const [showLog, setShowLog] = useState(false);
+  const [newGame, setNewGame] = useState(false);
   const state = replay(game);
   const steps = replaySteps(game);
   const layout = tableLayout(game.me === undefined ? undefined : seatOf(state, game.me));
@@ -136,6 +145,14 @@ export function Table({ game }: { game: Game }) {
           <SwapIcon />
           {tb.swap}
         </button>
+        <button
+          type="button"
+          className="table-chip"
+          aria-label={g.newGame.title}
+          onClick={() => setNewGame(true)}
+        >
+          <PlusIcon />
+        </button>
       </header>
 
       <div className="felt-grid">
@@ -183,6 +200,7 @@ export function Table({ game }: { game: Game }) {
           onClose={() => setShowLog(false)}
         />
       )}
+      {newGame && <NewGameSheet onConfirm={onNewGame} onClose={() => setNewGame(false)} />}
       {quick && (
         <QuickCalcSheet initial={draftFromRules(game.rules)} onClose={() => setQuick(false)} />
       )}

@@ -1201,3 +1201,31 @@ select {
   color: var(--text-on-jade);
   font-weight: 700;
 }
+
+/* 預設玩法清單 */
+.preset-list {
+  padding: 0; /* 覆寫 .card 內距，分隔線貼邊 */
+}
+
+.preset-list li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.preset-row {
+  width: 100%;
+  min-height: var(--touch-min);
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-left: 4px solid transparent;
+  background: none;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.preset-row[aria-pressed="true"] {
+  border-left-color: var(--color-jade);
+  background: var(--bg-subtle);
+}

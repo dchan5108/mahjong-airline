@@ -118,6 +118,13 @@ test('quick calculator shows Hong Kong and Taiwan payouts', async ({ page }) => 
   await sheet.getByRole('button', { name: '3', exact: true }).click();
   // 規則預設收合；展開後改半銃：其他兩家各付 HK$4
   await sheet.getByText('更改').click();
+  // 預設玩法：一二蚊 半辣上 → 3 番出銃 HK$32（撳後收合）
+  await sheet.getByRole('button', { name: /^一二蚊 半辣上/ }).click();
+  await expect(result).toContainText('32');
+  await sheet.getByText('更改').click();
+  await sheet.getByRole('button', { name: /^五一 半辣上/ }).click();
+  await sheet.getByText('更改').click();
+  await sheet.getByRole('button', { name: '自訂玩法' }).click();
   await sheet.getByRole('button', { name: '半銃' }).click();
   await expect(result).toContainText('其他兩家各付');
   // 台灣：100/20，3 台放槍 = NT$160
@@ -184,5 +191,15 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await expect(page.getByText('C → Ben')).toBeVisible();
   await page.getByRole('button', { name: '結束牌局' }).click();
   // 結束後牌局分頁回到開局
+  await expect(page.getByRole('button', { name: '開始牌局' })).toBeVisible();
+
+  // 牌桌「開新牌局」：沿用玩家及玩法 → 直接開新一局；唔沿用玩家 → 回到開局（預設 A–D）
+  await page.getByRole('button', { name: '開始牌局' }).click();
+  await page.getByRole('button', { name: '開新牌局？' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '開新牌局' }).click();
+  await expect(page.getByRole('button', { name: '流局' })).toBeVisible();
+  await page.getByRole('button', { name: '開新牌局？' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '沿用現有玩家' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '開新牌局' }).click();
   await expect(page.getByRole('button', { name: '開始牌局' })).toBeVisible();
 });

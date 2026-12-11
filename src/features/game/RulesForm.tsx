@@ -1,16 +1,21 @@
+import { useState } from 'react';
 import { MAHJONG_CURRENCIES } from '../../config/mahjong/currency';
 import { HK_DEALER_BONUS_FAN, HK_MAX_FAN, HK_STAKES } from '../../config/mahjong/hk';
 import { TW_BASE_PRESETS, TW_CAP_OPTIONS } from '../../config/mahjong/tw';
 import { t } from '../../content/zh-HK';
 import type { GameRules } from '../../domain/mahjong/game';
 import { hkPayoutTable } from '../../domain/mahjong/hk';
-import { centiUnitsToMinor, formatMinor } from '../../domain/mahjong/money';
+import { centiUnitsToMinor, formatMinor, minorToInput } from '../../domain/mahjong/money';
 import { twPayoutTable } from '../../domain/mahjong/tw';
 import { Segmented, Stepper } from './controls';
 import {
+  applyPreset,
   draftToRules,
   draftUnitMinor,
+  isPreset,
+  RULE_PRESETS,
   type RulesDraft,
+  type RulesPreset,
   type StakeChoice,
   switchVariant,
 } from './rulesDraft';
@@ -26,10 +31,13 @@ export function RulesForm({
   draft,
   onChange,
   gameOptions = false,
+  showVariant = true,
 }: {
   draft: RulesDraft;
   onChange: (draft: RulesDraft) => void;
   gameOptions?: boolean;
+  /** RulesPanel 已有玩法分頁時隱藏。 */
+  showVariant?: boolean;
 }) {
   const set =
     <K extends keyof RulesDraft>(key: K) =>
@@ -40,12 +48,7 @@ export function RulesForm({
 
   return (
     <div className="game-settings">
-      <Segmented
-        label={g.variantLabel}
-        value={draft.variant}
-        options={(['hk', 'tw'] as const).map((v) => ({ value: v, label: g.variant[v] }))}
-        onChange={(v) => onChange(switchVariant(draft, v))}
-      />
+      {showVariant && <VariantTabs draft={draft} onChange={onChange} />}
       <Segmented
         label={g.currency}
         value={draft.currency}
@@ -260,22 +263,108 @@ export function RulesForm({
   );
 }
 
-/** 規則收合成一行摘要，撳「更改」先展開（開局前設定，每局唔使郁）。 */
-export function RulesPanel(props: {
+function VariantTabs({
+  draft,
+  onChange,
+}: {
+  draft: RulesDraft;
+  onChange: (draft: RulesDraft) => void;
+}) {
+  return (
+    <Segmented
+      label={g.variantLabel}
+      value={draft.variant}
+      options={(['hk', 'tw'] as const).map((v) => ({ value: v, label: g.variant[v] }))}
+      onChange={(v) => onChange(switchVariant(draft, v))}
+    />
+  );
+}
+
+/** 預設玩法清單一行：標題 + 起糊／爆棚出銃金額（台灣：底／每台）。 */
+function presetText(preset: RulesPreset, draft: RulesDraft): [string, string] | null {
+  const rules = draftToRules(applyPreset(draft, preset));
+  if (!rules) return null; // 例如二五雞不能以 TWD 表示
+  const fmt = (minor: number) => formatMinor(minor, rules.currency);
+  if (rules.variant === 'tw')
+    return [
+      `${minorToInput(rules.tw.baseMinor, rules.currency)}/${minorToInput(rules.tw.perTaiMinor, rules.currency)}`,
+      g.presets.twSub(fmt(rules.tw.baseMinor), fmt(rules.tw.perTaiMinor)),
+    ];
+  const rows = hkPayoutTable(rules.hk);
+  const first = rows[0];
+  const last = rows[rows.length - 1];
+  if (!first || !last) return null;
+  return [
+    `${g.stakes[rules.stake]} ${g.scale[rules.hk.scale]}`,
+    g.presets.hkSub(first.fan, fmt(first.discarder), last.fan, fmt(last.discarder)),
+  ];
+}
+
+/**
+ * 規則收合成一行摘要；展開後先揀預設玩法（撳一下套用並收合），「自訂」先顯示詳細表單。
+ */
+export function RulesPanel({
+  draft,
+  onChange,
+  gameOptions = false,
+}: {
   draft: RulesDraft;
   onChange: (draft: RulesDraft) => void;
   gameOptions?: boolean;
 }) {
-  const rules = draftToRules(props.draft);
+  const rules = draftToRules(draft);
+  const [open, setOpen] = useState(false);
+  const [custom, setCustom] = useState(() => !RULE_PRESETS.some((p) => isPreset(draft, p)));
+  const presets = RULE_PRESETS.filter((p) => p.variant === draft.variant);
   return (
-    <details className="game-rules">
+    <details className="game-rules" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         <span className={rules ? undefined : 'error'}>
           {rules ? rulesSummary(rules) : g.rulesInvalid}
         </span>
         <span className="game-rules-edit">{g.rulesEdit}</span>
       </summary>
-      <RulesForm {...props} />
+      <div className="game-settings">
+        <VariantTabs draft={draft} onChange={onChange} />
+        <ul className="list card preset-list">
+          {presets.map((preset) => {
+            const text = presetText(preset, draft);
+            if (!text) return null;
+            return (
+              <li key={text[0]}>
+                <button
+                  type="button"
+                  className="preset-row"
+                  aria-pressed={isPreset(draft, preset)}
+                  onClick={() => {
+                    onChange(applyPreset(draft, preset));
+                    setOpen(false);
+                  }}
+                >
+                  <strong>{text[0]}</strong>
+                  <span className="muted">{text[1]}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <button
+          type="button"
+          className="btn"
+          aria-expanded={custom}
+          onClick={() => setCustom(!custom)}
+        >
+          {g.presets.custom}
+        </button>
+        {custom && (
+          <RulesForm
+            draft={draft}
+            onChange={onChange}
+            gameOptions={gameOptions}
+            showVariant={false}
+          />
+        )}
+      </div>
     </details>
   );
 }

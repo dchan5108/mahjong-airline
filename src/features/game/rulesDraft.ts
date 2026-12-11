@@ -6,7 +6,7 @@ import {
   HK_STAKES,
   type HkStakeId,
 } from '../../config/mahjong/hk';
-import { TW_DEFAULTS } from '../../config/mahjong/tw';
+import { TW_BASE_PRESETS, TW_DEFAULTS } from '../../config/mahjong/tw';
 import type { GameRules } from '../../domain/mahjong/game';
 import {
   type HkCustomRole,
@@ -57,6 +57,45 @@ export const DEFAULT_DRAFT: RulesDraft = {
   twPerTai: String(TW_DEFAULTS.perTai),
   twCap: TW_DEFAULTS.capTai,
 };
+
+/** 預設玩法（撳一下套用）：香港 = 注碼 × 半辣／辣辣（全銃、預設起糊及爆棚）；台灣 = 底／台。 */
+export type RulesPreset =
+  | { variant: 'hk'; stake: HkStakeId; scale: HkScale }
+  | { variant: 'tw'; base: number; perTai: number };
+
+export const RULE_PRESETS: readonly RulesPreset[] = [
+  ...HK_STAKES.flatMap((s) =>
+    (['half', 'full'] as const).map((scale) => ({ variant: 'hk' as const, stake: s.id, scale })),
+  ),
+  ...TW_BASE_PRESETS.map((p) => ({ variant: 'tw' as const, base: p.base, perTai: p.perTai })),
+];
+
+/** 套用預設；同一玩法保留貨幣及開局選項，轉玩法時貨幣跟預設。 */
+export function applyPreset(draft: RulesDraft, preset: RulesPreset): RulesDraft {
+  const d = draft.variant === preset.variant ? draft : switchVariant(draft, preset.variant);
+  if (preset.variant === 'tw')
+    return {
+      ...d,
+      twBase: String(preset.base),
+      twPerTai: String(preset.perTai),
+      twCap: TW_DEFAULTS.capTai,
+    };
+  return {
+    ...d,
+    stake: preset.stake,
+    scale: preset.scale,
+    pay: 'full',
+    minFan: HK_DEFAULTS.minFan,
+    capFan: HK_DEFAULTS.capFan,
+  };
+}
+
+/** 表單是否等於某個預設（用來標示已揀）。 */
+export function isPreset(draft: RulesDraft, preset: RulesPreset): boolean {
+  if (draft.variant !== preset.variant) return false;
+  const applied = applyPreset(draft, preset);
+  return (Object.keys(applied) as (keyof RulesDraft)[]).every((k) => applied[k] === draft[k]);
+}
 
 /** 切換玩法時，貨幣跟隨常用預設（香港 HKD、台灣 TWD）；其他設定保留。 */
 export function switchVariant(draft: RulesDraft, variant: Variant): RulesDraft {

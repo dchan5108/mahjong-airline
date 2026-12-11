@@ -235,6 +235,18 @@ export const t = {
     back: '返回牌局',
     quick: '快速計數',
     rulesEdit: '更改',
+    newGame: {
+      title: '開新牌局？',
+      note: '目前牌局會結束，紀錄會保留。未找數嘅話，請先撳「找數」。',
+      keep: { players: '沿用現有玩家', rules: '沿用現時玩法' },
+      confirm: '開新牌局',
+    },
+    presets: {
+      custom: '自訂玩法',
+      hkSub: (minFan: number, minAmt: string, capFan: number, capAmt: string) =>
+        `全銃 · ${minFan}番起糊 ${minAmt} · ${capFan}番爆棚 ${capAmt}`,
+      twSub: (base: string, perTai: string) => `底 ${base} · 每台 ${perTai}`,
+    },
     rulesInvalid: '規則未完成',
     close: '關閉',
     winds: ['東', '南', '西', '北'],

@@ -12,7 +12,7 @@ src/
     trips/               心儀目的地、destinationForm（與 onboarding 共用驗證）、Forecast
     log/                 飛行紀錄：記帳表單、統計、圖表、列表（同一時間範圍）
     game/                牌局分頁（有進行中牌局即顯示四方桌，否則開局；規則收合成摘要）、快速計數／食糊／換位 bottom sheet、找數；
-                         RulesForm／rulesDraft（規則表單，快速計數及開局共用）；牌局頁以 .game-ui 統一選項掣外觀、controls（Segmented、Stepper、PointsInput）
+                         RulesForm／rulesDraft（規則表單、預設玩法 RULE_PRESETS，快速計數及開局共用）；牌局頁以 .game-ui 統一選項掣外觀、controls（Segmented、Stepper、PointsInput）
     settings/            暱稱、備份還原
   components/            跨頁共用：BoardingPass、TicketArt（麻雀牌、條碼）、icons（全部內嵌 SVG 圖示）、UpdateBanner、useFormGuard
   domain/                純函數業務邏輯，無 React / IndexedDB 依賴

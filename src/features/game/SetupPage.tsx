@@ -13,9 +13,14 @@ import { windName } from './summary';
 
 const s = t.game.setup;
 
-/** 開局：規則收合（沿用上次），玩家預設甲乙丙丁，一撳開始。 */
-export function NewGame({ last }: { last: Settings['lastGame'] }) {
-  const [draft, setDraft] = useState(() => (last ? draftFromRules(last.rules) : DEFAULT_DRAFT));
+/** 開局預填：上次開局設定，或牌桌「開新牌局」揀咗沿用嘅部分。 */
+export type NewGamePrefill = Partial<NonNullable<Settings['lastGame']>>;
+
+/** 開局：規則收合（沿用上次），玩家預設 A–D，一撳開始。 */
+export function NewGame({ last }: { last: NewGamePrefill | undefined }) {
+  const [draft, setDraft] = useState(() =>
+    last?.rules ? draftFromRules(last.rules) : DEFAULT_DRAFT,
+  );
   const [players, setPlayers] = useState<string[]>(() => [...(last?.players ?? s.defaultNames)]);
   const [me, setMe] = useState<Seat | undefined>(last?.me);
   const [dealer, setDealer] = useState<Seat>(0);
