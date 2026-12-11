@@ -334,6 +334,13 @@ select {
   outline-offset: 2px;
 }
 
+/* 觸控裝置（手機）唔顯示焦點框：關閉 sheet 後焦點返回原掣時會誤顯示；有滑鼠／鍵盤嘅裝置照舊顯示。 */
+@media (pointer: coarse) {
+  :focus-visible {
+    outline: none;
+  }
+}
+
 /* 首頁：尊貴贊助人標題（長稱呼可斷行，唔會撐闊版面） */
 .sponsor-title {
   overflow-wrap: anywhere;
