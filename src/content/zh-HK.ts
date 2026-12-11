@@ -272,6 +272,7 @@ export const t = {
       round: (n: number) => `第 ${n} 局`,
       streak: (n: number) => `連莊 ${n}`,
       dealerTag: '莊',
+      winAction: { hk: '＋ 食糊', tw: '＋ 胡牌' },
       draw: '流局',
       drawConfirm: '記錄流局？',
       undo: '撤銷上一局',

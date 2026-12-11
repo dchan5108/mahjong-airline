@@ -42,36 +42,39 @@ function SeatCard({
   seat,
   game,
   state,
+  delta,
   onPick,
 }: {
   seat: Seat;
   game: Game;
   state: GameState;
+  /** 上一局（食糊／流局）此玩家的收付。 */
+  delta: number;
   onPick: (seat: Seat) => void;
 }) {
   const player = state.playerAt[seat];
   const score = state.scores[player];
   const isDealer = state.dealer.dealer === seat;
+  const wind = windName(seatWind(seat, state.dealer.dealer));
+  const fmt = (minor: number) =>
+    formatMinor(minor, game.rules.currency, { signed: true, symbol: false });
   return (
     <button
       type="button"
       className="seat"
       data-dealer={isDealer || undefined}
+      aria-label={`${wind} ${game.players[player]}${isDealer ? ` ${tb.dealerTag}` : ''} ${fmt(score)}`}
       onClick={() => onPick(seat)}
     >
+      <span className="seat-wind">{wind}</span>
+      {isDealer && <span className="seat-dealer">{tb.dealerTag}</span>}
       <span className="seat-name">
-        {windName(seatWind(seat, state.dealer.dealer))} {game.players[player]}
+        {game.players[player]}
         {game.me === player && <span className="seat-me">{g.setup.me}</span>}
       </span>
-      <strong className={score > 0 ? 'win' : score < 0 ? 'loss' : 'muted'}>
-        {formatMinor(score, game.rules.currency, { signed: true, symbol: false })}
-      </strong>
-      <span className="seat-tag">
-        {isDealer &&
-          (state.dealer.streak
-            ? `${tb.dealerTag} · ${tb.streak(state.dealer.streak)}`
-            : tb.dealerTag)}
-      </span>
+      <strong className={score > 0 ? 'win' : score < 0 ? 'loss' : undefined}>{fmt(score)}</strong>
+      <span className="seat-delta">{fmt(delta)}</span>
+      <span className="seat-action">{tb.winAction[game.rules.variant]}</span>
     </button>
   );
 }
@@ -95,15 +98,32 @@ export function Table({ game }: { game: Game }) {
       text: roundText(round, game, before),
     };
   });
-  const card = (seat: Seat) => (
-    <SeatCard seat={seat} game={game} state={state} onPick={setWinner} />
-  );
+  // 上一局收付 = 目前累計 − 該局之前累計（之後的換位不影響分數）。
+  const lastIndex = game.rounds.findLastIndex((r) => r.kind !== 'swap');
+  const beforeLast = steps[lastIndex]?.scores ?? state.scores;
+  const card = (seat: Seat) => {
+    const player = state.playerAt[seat];
+    return (
+      <SeatCard
+        seat={seat}
+        game={game}
+        state={state}
+        delta={state.scores[player] - beforeLast[player]}
+        onPick={setWinner}
+      />
+    );
+  };
 
   return (
     <main className="page game-ui game-table-page">
-      <nav className="game-panel" aria-label={g.title}>
+      <header className="table-bar">
+        <div className="table-heading">
+          <h1 className="table-title">{g.title}</h1>
+          <span className="table-pill">{rulesSummary(game.rules)}</span>
+        </div>
         <button
           type="button"
+          className="table-chip"
           disabled={!game.rounds.length}
           onClick={() => {
             if (confirm(tb.undoConfirm)) void repo.undoLastRound(game.id);
@@ -112,43 +132,49 @@ export function Table({ game }: { game: Game }) {
           <UndoIcon />
           {tb.undo}
         </button>
-        <button type="button" onClick={() => setSwapping(true)}>
+        <button type="button" className="table-chip" onClick={() => setSwapping(true)}>
           <SwapIcon />
           {tb.swap}
         </button>
-        <button type="button" onClick={() => setQuick(true)}>
-          <CalcIcon />
-          {g.quick}
-        </button>
-        <button type="button" onClick={() => setShowLog(true)}>
+      </header>
+
+      <div className="felt-grid">
+        <div className="felt-top">{card(layout.top)}</div>
+        <div className="felt-left">{card(layout.left)}</div>
+        <div className="felt-center">
+          <strong>
+            {g.circle(windName(circleWind(state)))}{' '}
+            <span className="felt-round">{tb.round(state.roundNo)}</span>
+          </strong>
+          {state.dealer.streak > 0 && (
+            <span className="table-pill">{tb.streak(state.dealer.streak)}</span>
+          )}
+          <button
+            type="button"
+            className="table-chip"
+            onClick={() => repo.addRound(game.id, { kind: 'draw' })}
+          >
+            {tb.draw}
+          </button>
+        </div>
+        <div className="felt-right">{card(layout.right)}</div>
+        <div className="felt-bottom">{card(layout.bottom)}</div>
+      </div>
+
+      <nav className="table-dock" aria-label={g.title}>
+        <button type="button" className="table-chip" onClick={() => setShowLog(true)}>
           <LogIcon />
           {tb.log}
         </button>
-        <a href={href('game/settle')}>
+        <button type="button" className="table-chip" onClick={() => setQuick(true)}>
+          <CalcIcon />
+          {g.quick}
+        </button>
+        <a className="table-chip" href={href('game/settle')}>
           <SettleIcon />
           {tb.settle}
         </a>
       </nav>
-
-      <div className="felt">
-        <div className="felt-grid">
-          <div className="felt-top">{card(layout.top)}</div>
-          <div className="felt-left">{card(layout.left)}</div>
-          <div className="felt-center">
-            <strong>{g.circle(windName(circleWind(state)))}</strong>
-            <span>{tb.round(state.roundNo)}</span>
-            <button
-              type="button"
-              className="btn felt-btn"
-              onClick={() => repo.addRound(game.id, { kind: 'draw' })}
-            >
-              {tb.draw}
-            </button>
-          </div>
-          <div className="felt-right">{card(layout.right)}</div>
-          <div className="felt-bottom">{card(layout.bottom)}</div>
-        </div>
-      </div>
 
       {showLog && (
         <LogSheet
@@ -168,7 +194,7 @@ export function Table({ game }: { game: Game }) {
   );
 }
 
-/** 本場紀錄（收埋喺功能面板）。 */
+/** 本場紀錄（由底部快捷列打開）。 */
 function LogSheet({
   summary,
   log,

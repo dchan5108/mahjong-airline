@@ -12,6 +12,14 @@
   --tile-face: #fbf8ef; /* 麻雀牌：象牙牌面 */
   --tile-edge: #d9d2bf;
   --tile-back: #1e5a40; /* 麻雀牌：綠色牌背（厚度） */
+  /* 牌桌（四方位記分）：絨布漸層、桌面半透明層、莊家牌面 */
+  --felt-light: #184a32;
+  --felt-dark: #0f3322;
+  --felt-surface: rgb(255 255 255 / 10%);
+  --felt-line: rgb(255 255 255 / 16%);
+  --text-on-felt-muted: #c4d6cc;
+  --tile-dealer: #fbf1d6;
+  --text-dealer: #6b5216;
   --color-win: #2e7d5b;
   --color-loss: #c83e3b;
   --color-focus: #b8902f;
