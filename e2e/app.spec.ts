@@ -90,15 +90,7 @@ test('old URLs redirect to flight log and pages fit 375–430px without sideways
 
   for (const width of [375, 390, 402, 430]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const hash of [
-      '#/',
-      '#/trips',
-      '#/game',
-      '#/game/quick',
-      '#/game/new',
-      '#/log',
-      '#/settings',
-    ]) {
+    for (const hash of ['#/', '#/trips', '#/game', '#/log', '#/settings']) {
       await page.goto(`/${hash}`);
       await page.waitForLoadState('networkidle');
       const overflow = await page.evaluate(
@@ -112,18 +104,24 @@ test('old URLs redirect to flight log and pages fit 375–430px without sideways
 test('quick calculator shows Hong Kong and Taiwan payouts', async ({ page }) => {
   await skipCheckIn(page);
   await page.getByRole('link', { name: '牌局' }).click();
-  await page.getByRole('link', { name: /快速計數/ }).click();
+  await page.getByRole('button', { name: '快速計數' }).click();
+  const sheet = page.getByRole('dialog');
   // 五一、半辣上、全銃（預設），3 番出銃：出銃者付 HK$16
-  await page.getByRole('button', { name: '番減一' }).click();
-  await page.getByRole('button', { name: '番減一' }).click();
-  const result = page.locator('.game-result');
+  await sheet.getByRole('button', { name: '3', exact: true }).click();
+  const result = sheet.locator('.game-result');
   await expect(result).toContainText('出銃者付');
   await expect(result).toContainText('16');
-  // 半銃：其他兩家各付 HK$4
-  await page.getByRole('button', { name: '半銃' }).click();
+  // 超過爆棚：以 10 番計
+  await sheet.getByRole('button', { name: '10', exact: true }).click();
+  await sheet.getByRole('button', { name: '番加一' }).click();
+  await expect(result).toContainText('已爆棚，以 10 番計');
+  await sheet.getByRole('button', { name: '3', exact: true }).click();
+  // 規則預設收合；展開後改半銃：其他兩家各付 HK$4
+  await sheet.getByText('更改').click();
+  await sheet.getByRole('button', { name: '半銃' }).click();
   await expect(result).toContainText('其他兩家各付');
   // 台灣：100/20，3 台放槍 = NT$160
-  await page.getByRole('button', { name: '台灣麻將' }).click();
+  await sheet.getByRole('button', { name: '台灣麻將' }).click();
   await expect(result).toContainText('放槍者付');
   await expect(result).toContainText('160');
 });
@@ -132,7 +130,6 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   page.on('dialog', (d) => d.accept());
   await skipCheckIn(page);
   await page.getByRole('link', { name: '牌局' }).click();
-  await page.getByRole('link', { name: /四人牌局/ }).click();
   await page.getByRole('button', { name: '邊位係我？丁' }).click();
   await page.getByRole('button', { name: '開始牌局' }).click();
   await expect(page.getByText(/點食糊玩家記分/)).toBeVisible();
@@ -167,6 +164,6 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await expect(page.getByRole('heading', { name: '機艙結算' })).toBeVisible();
   await expect(page.getByText('丙 → 乙')).toBeVisible();
   await page.getByRole('button', { name: '結束牌局' }).click();
-  await expect(page.getByRole('heading', { name: '牌局', exact: true })).toBeVisible();
-  await expect(page.getByText('繼續牌局')).toHaveCount(0);
+  // 結束後牌局分頁回到開局
+  await expect(page.getByRole('button', { name: '開始牌局' })).toBeVisible();
 });

@@ -7,7 +7,14 @@ import { hkPayoutTable } from '../../domain/mahjong/hk';
 import { centiUnitsToMinor, formatMinor } from '../../domain/mahjong/money';
 import { twPayoutTable } from '../../domain/mahjong/tw';
 import { Segmented, Stepper } from './controls';
-import { draftUnitMinor, type RulesDraft, type StakeChoice, switchVariant } from './rulesDraft';
+import {
+  draftToRules,
+  draftUnitMinor,
+  type RulesDraft,
+  type StakeChoice,
+  switchVariant,
+} from './rulesDraft';
+import { rulesSummary } from './summary';
 
 const g = t.game;
 const TW_TABLE_TAI = [1, 2, 3, 4, 5, 8, 16];
@@ -250,6 +257,26 @@ export function RulesForm({
         </>
       )}
     </div>
+  );
+}
+
+/** 規則收合成一行摘要，撳「更改」先展開（開局前設定，每局唔使郁）。 */
+export function RulesPanel(props: {
+  draft: RulesDraft;
+  onChange: (draft: RulesDraft) => void;
+  gameOptions?: boolean;
+}) {
+  const rules = draftToRules(props.draft);
+  return (
+    <details className="game-rules">
+      <summary>
+        <span className={rules ? undefined : 'error'}>
+          {rules ? rulesSummary(rules) : g.rulesInvalid}
+        </span>
+        <span className="game-rules-edit">{g.rulesEdit}</span>
+      </summary>
+      <RulesForm {...props} />
+    </details>
   );
 }
 

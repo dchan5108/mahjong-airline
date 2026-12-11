@@ -15,3 +15,5 @@ export const TW_DEFAULTS = { base: 100, perTai: 20, capTai: 0 };
 
 /** 單局台數上限（輸入及備份驗證用）。 */
 export const TW_MAX_TAI = 99;
+/** 台數快捷鍵。 */
+export const TW_QUICK_TAI = [1, 2, 3, 4, 5, 6, 8, 10] as const;

@@ -7,7 +7,6 @@ import { formatMinor } from '../../domain/mahjong/money';
 import { settle } from '../../domain/mahjong/settle';
 import { SEATS } from '../../domain/mahjong/types';
 import { href, navigate } from '../../route';
-import { NoGame } from './TablePage';
 
 const s = t.game.settle;
 
@@ -41,7 +40,7 @@ function Settlement({ game }: { game: Game }) {
   return (
     <main className="page game-quick">
       <div className="page-header">
-        <a className="icon-btn" href={href('game/table')} aria-label={s.back}>
+        <a className="icon-btn" href={href('game')} aria-label={s.back}>
           ‹
         </a>
         <h1 className="page-title game-title">{s.title}</h1>
@@ -90,6 +89,14 @@ function Settlement({ game }: { game: Game }) {
 export function SettlePage() {
   const game = useActiveGame();
   if (game === undefined) return <p className="page muted">{t.loading}</p>;
-  if (!game) return <NoGame />;
+  if (!game)
+    return (
+      <main className="page">
+        <p className="muted">{t.game.board.noGame}</p>
+        <a className="btn primary" href={href('game')}>
+          {t.game.board.startNew}
+        </a>
+      </main>
+    );
   return <Settlement game={game} />;
 }

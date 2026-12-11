@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { HK_MAX_FAN } from '../../config/mahjong/hk';
-import { TW_MAX_TAI } from '../../config/mahjong/tw';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
 import { type Game, type GameState, type RoundInput, scoreRound } from '../../domain/mahjong/game';
 import { hkMultiWinEnabled } from '../../domain/mahjong/hk';
 import { formatMinor } from '../../domain/mahjong/money';
 import { SEATS, type Seat } from '../../domain/mahjong/types';
-import { Segmented, Stepper } from './controls';
+import { PointsInput, Segmented, Stepper } from './controls';
 
 const g = t.game;
 
@@ -28,13 +27,6 @@ export function WinSheet({
   const name = (seat: Seat) => game.players[state.playerAt[seat]];
   const variant = rules.variant;
   const minPoints = variant === 'hk' ? rules.hk.minFan : 0;
-  const maxPoints = variant === 'hk' ? HK_MAX_FAN : TW_MAX_TAI;
-  const chips =
-    variant === 'hk'
-      ? Array.from({ length: 8 }, (_, i) => i + 3).filter(
-          (f) => f >= minPoints && f <= rules.hk.capFan,
-        )
-      : [1, 2, 3, 4, 5, 6, 8, 10];
 
   const [selfDraw, setSelfDraw] = useState(false);
   const [discarder, setDiscarder] = useState<Seat | null>(null);
@@ -123,27 +115,13 @@ export function WinSheet({
             </div>
           </fieldset>
         )}
-        <Stepper
-          label={g.unit[variant]}
+        <PointsInput
+          variant={variant}
           value={points}
-          min={0}
-          max={maxPoints}
           onChange={setPoints}
-          large
+          minFan={minPoints}
+          capFan={variant === 'hk' ? rules.hk.capFan : undefined}
         />
-        <div className="chips">
-          {chips.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className="chip"
-              aria-pressed={points === c}
-              onClick={() => setPoints(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
         {multiAllowed && discarder !== null && (
           <fieldset className="game-fieldset sheet-group">
             <legend className="stepper-label">{g.sheet.moreWinners}</legend>

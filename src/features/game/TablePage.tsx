@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { t } from '../../content/zh-HK';
-import { useActiveGame } from '../../data/hooks';
 import { repo } from '../../data/repo';
 import {
   circleWind,
@@ -16,6 +15,8 @@ import {
 import { formatMinor } from '../../domain/mahjong/money';
 import type { Seat } from '../../domain/mahjong/types';
 import { href } from '../../route';
+import { QuickCalcSheet } from './QuickCalcSheet';
+import { draftFromRules } from './rulesDraft';
 import { SwapSheet } from './SwapSheet';
 import { rulesSummary, windName } from './summary';
 import { WinSheet } from './WinSheet';
@@ -74,9 +75,10 @@ function SeatCard({
   );
 }
 
-function Table({ game }: { game: Game }) {
+export function Table({ game }: { game: Game }) {
   const [winner, setWinner] = useState<Seat | null>(null);
   const [swapping, setSwapping] = useState(false);
+  const [quick, setQuick] = useState(false);
   const state = replay(game);
   const steps = replaySteps(game);
   const layout = tableLayout(game.me === undefined ? undefined : seatOf(state, game.me));
@@ -99,9 +101,6 @@ function Table({ game }: { game: Game }) {
     <main className="page game-table-page">
       <div className="felt">
         <div className="felt-header">
-          <a className="icon-btn" href={href('game')} aria-label={g.back}>
-            ‹
-          </a>
           <span>{rulesSummary(game.rules)}</span>
         </div>
         <div className="felt-grid">
@@ -159,31 +158,19 @@ function Table({ game }: { game: Game }) {
         <button type="button" onClick={() => setSwapping(true)}>
           {tb.swap}
         </button>
+        <button type="button" onClick={() => setQuick(true)}>
+          {g.quick}
+        </button>
         <a href={href('game/settle')}>{tb.settle}</a>
       </nav>
 
+      {quick && (
+        <QuickCalcSheet initial={draftFromRules(game.rules)} onClose={() => setQuick(false)} />
+      )}
       {swapping && <SwapSheet game={game} state={state} onClose={() => setSwapping(false)} />}
       {winner !== null && (
         <WinSheet game={game} state={state} winner={winner} onClose={() => setWinner(null)} />
       )}
-    </main>
-  );
-}
-
-export function TablePage() {
-  const game = useActiveGame();
-  if (game === undefined) return <p className="page muted">{t.loading}</p>;
-  if (!game) return <NoGame />;
-  return <Table game={game} />;
-}
-
-export function NoGame() {
-  return (
-    <main className="page">
-      <p className="muted">{tb.noGame}</p>
-      <a className="btn primary" href={href('game/new')}>
-        {tb.startNew}
-      </a>
     </main>
   );
 }

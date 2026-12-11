@@ -4,7 +4,7 @@ import { minorToInput } from '../../domain/mahjong/money';
 
 const g = t.game;
 
-/** 例如「香港·五一·半辣上·全銃·HKD」、「台灣·100/20·TWD」。 */
+/** 例如「香港·五一·半辣上·全銃·3–10番·HKD」、「台灣·100/20·TWD」。 */
 export function rulesSummary(rules: GameRules): string {
   if (rules.variant === 'hk') {
     const h = rules.hk;
@@ -13,6 +13,7 @@ export function rulesSummary(rules: GameRules): string {
       g.stakes[rules.stake],
       g.scale[h.scale],
       g.pay[h.pay],
+      `${h.minFan}–${h.capFan}${g.unit.hk}`,
       rules.currency,
     ].join('·');
   }

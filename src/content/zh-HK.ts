@@ -233,20 +233,10 @@ export const t = {
   game: {
     title: '牌局',
     back: '返回牌局',
-    hub: {
-      quick: '快速計數',
-      quickHint: '輸入番／台數，即時顯示每家收付',
-      table: '四人牌局',
-      tableHint: '開新牌局：逐局記分、莊家輪替、找數',
-      helper: '計番／計台助手',
-      helperHint: '勾選番種，自動合計',
-      reference: '番數／台數表',
-      referenceHint: '香港麻雀、台灣麻將參考',
-      comingSoon: '開發中',
-      continue: '繼續牌局',
-      continueLine: (round: number, circle: string, me: string) =>
-        `第 ${round} 局 · ${circle}${me ? ` · 我 ${me}` : ''}`,
-    },
+    quick: '快速計數',
+    rulesEdit: '更改',
+    rulesInvalid: '規則未完成',
+    close: '關閉',
     winds: ['東', '南', '西', '北'],
     circle: (wind: string) => `${wind}圈`,
     multiWin: {
@@ -275,7 +265,6 @@ export const t = {
       meLabel: '邊位係我？',
       dealer: '起始莊家',
       start: '開始牌局',
-      replaceConfirm: '開新牌局會結束目前牌局（紀錄會保留），確定？',
       nameInvalid: '請輸入四位玩家名稱（每位最多 12 字）。',
       rulesInvalid: '設定無效，請檢查注碼或金額。',
     },
@@ -385,7 +374,7 @@ export const t = {
       fan: number,
       capped: boolean,
     ) =>
-      `${stake}：${unit} × ${mult}${full ? ' × 2（全銃）' : ''}；${scale} ${fan} 番${capped ? '（已爆棚）' : ''}`,
+      `${stake}：${unit} × ${mult}${full ? ' × 2（全銃）' : ''}；${scale} ${fan} 番${capped ? `（已爆棚，以 ${fan} 番計）` : ''}`,
     detailTw: (base: string, tai: number, per: string, dealerTai: number) =>
       `底 ${base} + ${tai} 台 × ${per}${dealerTai ? `；莊家相關付款另加 ${dealerTai} 台` : ''}`,
     table: {
