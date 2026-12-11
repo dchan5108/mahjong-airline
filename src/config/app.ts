@@ -11,6 +11,7 @@ export const MAX_NOTE_LENGTH = 200;
 export const MAX_DESTINATION_NAME_LENGTH = 40;
 export const MAX_TRIP_DAYS = 60;
 export const MAX_NICKNAME_LENGTH = 20;
+export const MAX_PLAYER_NAME_LENGTH = 12;
 export const MAX_BACKUP_FILE_BYTES = 5 * 1024 * 1024;
 
 export const RECENT_RECORDS_COUNT = 5;

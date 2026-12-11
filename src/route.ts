@@ -1,10 +1,24 @@
 import { useSyncExternalStore } from 'react';
 
-export const ROUTES = ['dashboard', 'trips', 'log', 'log/new', 'settings'] as const;
+export const ROUTES = [
+  'dashboard',
+  'trips',
+  'game',
+  'game/settle',
+  'log',
+  'log/new',
+  'settings',
+] as const;
 export type Route = (typeof ROUTES)[number];
 
-/** 舊版網址轉到合併後的「飛行紀錄」。 */
-const LEGACY: Record<string, Route> = { records: 'log', stats: 'log' };
+/** 舊版網址：記錄／統計合併為「飛行紀錄」；牌局子頁合併為「牌局」分頁。 */
+const LEGACY: Record<string, Route> = {
+  records: 'log',
+  stats: 'log',
+  'game/quick': 'game',
+  'game/new': 'game',
+  'game/table': 'game',
+};
 
 function readRoute(): Route {
   const hash = window.location.hash.replace(/^#\/?/, '');

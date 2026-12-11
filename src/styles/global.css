@@ -67,7 +67,7 @@ select {
   position: fixed;
   inset: auto 0 0 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   background: var(--bg-card);
   border-top: 1px solid var(--color-border);
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -265,6 +265,20 @@ select {
   color: var(--text-on-jade);
 }
 
+/* 牌局：次要掣同工具掣字級一致，主要掣保持較大 */
+.game-ui .btn {
+  font-size: var(--text-sm);
+}
+
+.game-ui .btn.primary {
+  font-size: var(--text-md);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .btn.danger {
   border-color: var(--color-loss);
   color: var(--color-loss);
@@ -318,6 +332,13 @@ select {
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* 觸控裝置（手機）唔顯示焦點框：關閉 sheet 後焦點返回原掣時會誤顯示；有滑鼠／鍵盤嘅裝置照舊顯示。 */
+@media (pointer: coarse) {
+  :focus-visible {
+    outline: none;
+  }
 }
 
 /* 首頁：尊貴贊助人標題（長稱呼可斷行，唔會撐闊版面） */
@@ -527,4 +548,930 @@ select {
 .chip-status.earn {
   background: var(--color-win);
   color: var(--text-on-jade);
+}
+
+/* 牌局（麻雀計算機） */
+.game-quick {
+  gap: var(--space-3);
+}
+
+.game-title {
+  flex: 1;
+  font-size: var(--text-lg);
+}
+
+.game-settings,
+.game-custom,
+.game-input {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.game-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.game-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.stepper-label {
+  color: var(--text-secondary);
+}
+
+.stepper .btn {
+  min-width: var(--touch-min);
+  padding: 0;
+  font-size: var(--text-lg);
+}
+
+.stepper .btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.stepper output {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper.large output {
+  font-size: var(--text-xl);
+}
+
+.chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.game-result {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.game-result-label {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.game-result-amount {
+  margin: 0;
+  font-size: var(--text-xxl);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-formula {
+  margin: var(--space-1) 0 var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+/* 規則設定：收合成一行摘要，降低視覺比重 */
+.game-rules {
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+
+.game-rules summary {
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  list-style: none;
+}
+
+.game-rules summary::-webkit-details-marker {
+  display: none;
+}
+
+.game-rules summary > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.game-rules-edit {
+  color: var(--color-jade);
+  font-weight: 600;
+}
+
+.game-rules[open] .game-rules-edit {
+  visibility: hidden;
+}
+
+.game-rules > .game-settings {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.sheet-head {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  align-items: center;
+}
+
+.game-result dl {
+  margin: 0;
+}
+
+.game-result dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--bg-subtle);
+}
+
+.game-result dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-detail {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+}
+
+.game-paytable summary {
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  color: var(--color-jade);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.game-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-table th,
+.game-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: right;
+}
+
+.game-table thead th {
+  color: var(--text-secondary);
+  font-weight: 400;
+  background: var(--bg-subtle);
+}
+
+.game-table th:first-child {
+  text-align: left;
+}
+
+.game-continue {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-felt);
+  color: var(--text-on-jade);
+  text-decoration: none;
+}
+
+.game-option {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.game-players {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.game-player {
+  display: grid;
+  grid-template-columns: 1.5em minmax(0, 1fr) auto auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.game-player .field input {
+  width: 100%;
+  min-width: 0;
+}
+
+.game-wind {
+  font-weight: 700;
+  color: var(--color-jade);
+}
+
+/* 四方位記分：整頁絨布（只限牌桌頁），牌卡模擬麻雀牌厚度 */
+.app:has(.game-table-page) {
+  background: radial-gradient(circle at 50% 45%, var(--felt-light) 0%, var(--felt-dark) 85%);
+  color: var(--text-on-jade);
+}
+
+.game-table-page {
+  gap: var(--space-3);
+}
+
+.table-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.table-heading {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.table-title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.table-pill {
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--felt-surface);
+  color: var(--text-on-felt-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.table-chip {
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--felt-line);
+  border-radius: var(--radius-sm);
+  background: var(--felt-surface);
+  color: var(--text-on-jade);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.table-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.felt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    ". top ."
+    "left center right"
+    ". bottom .";
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.felt-top {
+  grid-area: top;
+}
+.felt-left {
+  grid-area: left;
+}
+.felt-right {
+  grid-area: right;
+}
+.felt-bottom {
+  grid-area: bottom;
+}
+
+.felt-center {
+  grid-area: center;
+  align-self: stretch;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--felt-line);
+  border-radius: var(--radius-md);
+  background: rgb(0 0 0 / 20%);
+  text-align: center;
+}
+
+.felt-center .table-chip {
+  width: 100%;
+}
+
+.felt-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+/* 中間面板窄：兩粒掣並排時收細左右 padding，避免兩個字斷行 */
+.felt-action {
+  padding: 0 var(--space-1);
+  white-space: nowrap;
+}
+
+/* 擲骰：三粒骰（點位 3×3），開局及牌桌共用 */
+.dice-setup {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.dice-btn {
+  justify-self: start;
+  grid-auto-flow: column;
+  gap: var(--space-1);
+}
+
+.dice-result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dice-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.die {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  padding: var(--space-1);
+  border: 1px solid var(--tile-edge);
+  border-radius: var(--radius-sm);
+  background: var(--tile-face);
+  box-shadow: 0 2px 0 var(--tile-back);
+}
+
+.pip {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+}
+
+.pip.on {
+  background: var(--text-primary);
+}
+
+.felt-round {
+  color: var(--color-focus);
+}
+
+.seat {
+  position: relative;
+  width: 100%;
+  min-height: 170px;
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--space-5) var(--space-1) 0;
+  border: 2px solid var(--tile-face);
+  border-radius: var(--radius-md);
+  background: var(--tile-face);
+  color: var(--text-primary);
+  box-shadow: 0 4px 0 var(--tile-edge);
+  cursor: pointer;
+}
+
+.seat:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--tile-edge);
+}
+
+.seat[data-dealer] {
+  border-color: var(--color-focus);
+  background: var(--tile-dealer);
+  box-shadow: 0 4px 0 var(--color-focus);
+}
+
+.seat-wind,
+.seat-dealer {
+  position: absolute;
+  top: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.seat-wind {
+  left: var(--space-2);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--tile-edge);
+  border-radius: 4px;
+  color: var(--text-secondary);
+}
+
+.seat-dealer {
+  right: var(--space-2);
+  width: 1.6rem;
+  height: 1.6rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-focus);
+  color: var(--text-on-jade);
+}
+
+.seat-name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.seat-me {
+  margin-left: var(--space-1);
+  color: var(--color-jade);
+  font-weight: 700;
+}
+
+.seat strong {
+  font-size: min(var(--text-xxl), 8.5vw);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.seat-delta {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.seat[data-dealer] .seat-delta {
+  color: var(--text-dealer);
+}
+
+.seat-action {
+  justify-self: stretch;
+  margin-top: var(--space-1);
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--tile-edge);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+/* 牌局工具掣（未開局工具列、牌桌底部列共用）：同高、同圖示、同字級 */
+.tool-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.tool-btn {
+  min-height: calc(var(--touch-min) + var(--space-4));
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--color-jade);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.game-table-page .tool-btn {
+  border-color: var(--felt-line);
+  background: var(--felt-surface);
+  color: var(--text-on-jade);
+}
+
+.game-log-row {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+}
+
+/* Bottom sheet */
+.sheet {
+  width: 100%;
+  max-width: var(--content-max);
+  max-height: 92dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.sheet::backdrop {
+  background: rgb(20 24 22 / 45%);
+}
+
+.sheet-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) calc(env(safe-area-inset-bottom) + var(--space-4));
+}
+
+.sheet-title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.sheet-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sheet-seats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.swap-seats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sheet-preview {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+}
+
+.sheet-preview dt {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.sheet-preview dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--space-2);
+}
+
+/* 找數 */
+.settle-net {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.settle-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+}
+
+.settle-item dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.settle-row {
+  display: flex;
+  justify-content: space-between;
+  min-height: var(--touch-min);
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* 牌局：選項掣統一外觀（分段及 chip 同一款：細圓角、灰框，揀中填綠） */
+.game-ui .segmented {
+  gap: var(--space-2);
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.game-ui .chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+}
+
+.game-ui .points-chips {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.game-ui .segmented button,
+.game-ui .chip {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.game-ui .segmented button[aria-pressed="true"],
+.game-ui .chip[aria-pressed="true"] {
+  border-color: var(--color-jade);
+  background: var(--color-jade);
+  color: var(--text-on-jade);
+  font-weight: 700;
+}
+
+.game-ui .segmented button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.swap-rename {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.swap-rename legend {
+  margin-bottom: var(--space-2);
+}
+
+/* 食糊表格：左欄番／台數、右欄出銃者（點選直列） */
+.win-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.win-cols legend {
+  margin-bottom: var(--space-1);
+}
+
+.pick-list {
+  max-height: calc(5 * var(--touch-min) + 4 * var(--space-1));
+  display: grid;
+  gap: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pick-item {
+  min-height: var(--touch-min);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-item[aria-pressed="true"] {
+  border-color: var(--color-jade);
+  background: var(--color-jade);
+  color: var(--text-on-jade);
+  font-weight: 700;
+}
+
+/* 預設玩法清單 */
+.preset-list {
+  padding: 0; /* 覆寫 .card 內距，分隔線貼邊 */
+}
+
+.preset-list li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.preset-row {
+  width: 100%;
+  min-height: var(--touch-min);
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-left: 4px solid transparent;
+  background: none;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.preset-row[aria-pressed="true"] {
+  border-left-color: var(--color-jade);
+  background: var(--bg-subtle);
+}
+
+/* 過往牌局 */
+.history-list {
+  padding: 0; /* 覆寫 .card 內距，分隔線貼邊 */
+}
+
+.history-row {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+}
+
+.history-row + .history-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.history-head .muted {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-nets {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-nets [data-me] {
+  font-weight: 700;
+}
+
+/* 計番／計台助手及參考表 */
+.helper-group {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.helper-group h3 {
+  margin: 0;
+  font-weight: 600;
+}
+
+.helper-list {
+  padding: 0; /* 覆寫 .card 內距，分隔線貼邊 */
+}
+
+.helper-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-3);
+}
+
+.helper-row + .helper-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.helper-item {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-left: 4px solid transparent;
+  background: none;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+button.helper-item {
+  cursor: pointer;
+}
+
+.helper-item[aria-pressed="true"] {
+  border-left-color: var(--color-jade);
+  background: var(--bg-subtle);
+  font-weight: 700;
+}
+
+.helper-item:disabled {
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.helper-name {
+  display: grid;
+  gap: 2px;
+}
+
+.helper-warn {
+  color: var(--color-focus);
+  font-size: var(--text-xs);
+}
+
+.helper-points {
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.helper-footer {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 calc(env(safe-area-inset-bottom) + var(--space-2));
+  border-top: 1px solid var(--color-border);
+  background: var(--bg-card);
+}
+
+/* 牌型圖：細牌（沿用麻雀牌 tokens） */
+.tile-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.tile-group {
+  display: flex;
+  gap: 1px;
+}
+
+.tile {
+  width: 1.35rem;
+  height: 1.9rem;
+  display: grid;
+  place-content: center;
+  border: 1px solid var(--tile-edge);
+  border-radius: 3px;
+  background: var(--tile-face);
+  box-shadow: 0 2px 0 var(--tile-back);
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.tile small {
+  font-size: var(--text-xxs);
+  font-weight: 400;
+}
+
+.tile[data-suit="m"] small {
+  color: var(--color-loss);
+}
+
+.tile[data-suit="z"] {
+  font-size: var(--text-sm);
 }

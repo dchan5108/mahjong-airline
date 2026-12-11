@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_AMOUNT_CENTS } from '../config/app';
 import { createBackup, parseBackup } from './backup';
+import type { Game, GameRules } from './mahjong/game';
 import { dest, rec } from './testFixtures';
 
 const base = () =>
@@ -104,5 +105,115 @@ describe('backup', () => {
   it('drops a reference to a destination not in the backup', () => {
     const result = roundTrip({ ...base(), settings: { referenceDestinationId: 'gone' } });
     expect(result.ok && result.data.referenceDestinationId).toBeFalsy();
+  });
+});
+
+describe('backup games (v2)', () => {
+  const rules: GameRules = {
+    variant: 'tw',
+    currency: 'TWD',
+    tw: { baseMinor: 100, perTaiMinor: 20, capTai: 0 },
+  };
+  const game = (): Game => ({
+    id: 'g1',
+    status: 'finished',
+    rules,
+    players: ['甲', '乙', '丙', '丁'],
+    initialDealer: 0,
+    rounds: [
+      {
+        kind: 'win',
+        winner: 1,
+        selfDraw: false,
+        discarder: 2,
+        points: 3,
+        deltas: [0, 160, -160, 0],
+      },
+    ],
+    createdAt: 1,
+    updatedAt: 2,
+    finishedAt: 2,
+  });
+  const withGames = (games: unknown[]) => ({ ...base(), games });
+
+  it('round-trips games', () => {
+    const file = createBackup({ records: [], destinations: [], games: [game()] });
+    const result = roundTrip(file);
+    expect(result.ok && result.data.games).toEqual([game()]);
+  });
+
+  it('round-trips records written from a game and rejects duplicates or bad sources', () => {
+    const r = {
+      ...rec('2026-12-11', 'win', 1600),
+      source: { gameId: 'g1', currency: 'HKD' as const, netMinor: 1600 },
+    };
+    const file = createBackup({ records: [r], destinations: [], games: [game()] });
+    const result = roundTrip(file);
+    expect(result.ok && result.data.records).toEqual([r]);
+    const twice = { ...file, records: [r, { ...r, id: 'other' }] };
+    expect(roundTrip(twice).ok).toBe(false);
+    const bad = {
+      ...file,
+      records: [{ ...r, source: { gameId: 'g1', currency: 'USD', netMinor: 1 } }],
+    };
+    expect(roundTrip(bad).ok).toBe(false);
+  });
+
+  it('round-trips a swap round', () => {
+    const g = game();
+    g.rounds.push({ kind: 'swap', a: 0, b: 1, deltas: [0, 0, 0, 0] });
+    const result = roundTrip(createBackup({ records: [], destinations: [], games: [g] }));
+    expect(result.ok && result.data.games).toEqual([g]);
+    const bad = { ...g, rounds: [{ kind: 'swap', a: 0, b: 7, deltas: [0, 0, 0, 0] }] };
+    expect(roundTrip(withGames([bad])).ok).toBe(false);
+  });
+
+  it('round-trips 詐糊 rules and rounds; old games without them still restore', () => {
+    const g = game();
+    g.rules = {
+      variant: 'tw',
+      currency: 'TWD',
+      tw: { baseMinor: 100, perTaiMinor: 20, capTai: 0, falseWinTai: 5 },
+      falseWinDealer: 'dealerPasses',
+    };
+    // 第一局閒家乙胡 → 乙做莊；莊家乙詐胡：三家都加莊家台，5+1 台 = 220
+    g.rounds.push({ kind: 'falseWin', seat: 1, deltas: [220, -660, 220, 220] });
+    const result = roundTrip(createBackup({ records: [], destinations: [], games: [g] }));
+    expect(result.ok && result.data.games).toEqual([g]);
+    const badMode = { ...g, rules: { ...g.rules, falseWinDealer: 'later' } };
+    expect(roundTrip(withGames([badMode])).ok).toBe(false);
+    const badSeat = { ...g, rounds: [{ kind: 'falseWin', seat: 9, deltas: [0, 0, 0, 0] }] };
+    expect(roundTrip(withGames([badSeat])).ok).toBe(false);
+    expect(roundTrip(withGames([game()])).ok).toBe(true);
+  });
+
+  it('rejects tampered rounds, bad rules and duplicates', () => {
+    const tampered = game();
+    tampered.rounds = [
+      {
+        kind: 'win',
+        winner: 1,
+        selfDraw: false,
+        discarder: 2,
+        points: 3,
+        deltas: [0, 999, -999, 0],
+      },
+    ];
+    expect(roundTrip(withGames([tampered])).ok).toBe(false);
+    expect(roundTrip(withGames([{ ...game(), rules: { ...rules, currency: 'USD' } }])).ok).toBe(
+      false,
+    );
+    expect(roundTrip(withGames([{ ...game(), players: ['甲', '乙', '丙'] }])).ok).toBe(false);
+    expect(roundTrip(withGames([game(), game()])).ok).toBe(false);
+  });
+
+  it('rejects more than one active game', () => {
+    const a = { ...game(), id: 'a', status: 'active' };
+    const b = { ...game(), id: 'b', status: 'active' };
+    expect(roundTrip(withGames([a, b])).ok).toBe(false);
+  });
+
+  it('requires games in v2 files', () => {
+    expect(roundTrip({ ...base(), games: undefined }).ok).toBe(false);
   });
 });
