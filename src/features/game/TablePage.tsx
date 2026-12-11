@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   DiceIcon,
   LogIcon,
+  MoreIcon,
   PlusIcon,
   SettleIcon,
   SwapIcon,
@@ -101,6 +102,12 @@ export function Table({ game, onNewGame }: { game: Game; onNewGame: (keep: KeepC
   const [falseWin, setFalseWin] = useState(false);
   const [dice, setDice] = useState(false);
   const tools = useGameTools(draftFromRules(game.rules));
+  /** 頂列「⋯」選單（popover，撳外面自動收埋）。 */
+  const menuRef = useRef<HTMLDivElement>(null);
+  const fromMenu = (action: () => void) => () => {
+    menuRef.current?.hidePopover?.();
+    action();
+  };
   const state = replay(game);
   const steps = replaySteps(game);
   const layout = tableLayout(game.me === undefined ? undefined : seatOf(state, game.me));
@@ -139,26 +146,31 @@ export function Table({ game, onNewGame }: { game: Game; onNewGame: (keep: KeepC
         <button
           type="button"
           className="table-chip"
-          disabled={!game.rounds.length}
-          onClick={() => {
-            if (confirm(tb.undoConfirm)) void repo.undoLastRound(game.id);
-          }}
+          aria-label={tb.more}
+          popoverTarget="table-menu"
         >
-          <UndoIcon />
-          {tb.undo}
+          <MoreIcon />
         </button>
-        <button type="button" className="table-chip" onClick={() => setSwapping(true)}>
-          <SwapIcon />
-          {tb.swap}
-        </button>
-        <button
-          type="button"
-          className="table-chip"
-          aria-label={g.newGame.title}
-          onClick={() => setNewGame(true)}
-        >
-          <PlusIcon />
-        </button>
+        <div id="table-menu" ref={menuRef} popover="auto" className="table-menu">
+          <button
+            type="button"
+            disabled={!game.rounds.length}
+            onClick={fromMenu(() => {
+              if (confirm(tb.undoConfirm)) void repo.undoLastRound(game.id);
+            })}
+          >
+            <UndoIcon />
+            {tb.undo}
+          </button>
+          <button type="button" onClick={fromMenu(() => setSwapping(true))}>
+            <SwapIcon />
+            {tb.swap}
+          </button>
+          <button type="button" onClick={fromMenu(() => setNewGame(true))}>
+            <PlusIcon />
+            {g.newGame.confirm}
+          </button>
+        </div>
       </header>
 
       <div className="felt-grid">

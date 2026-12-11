@@ -903,6 +903,52 @@ select {
   white-space: nowrap;
 }
 
+/* 牌桌頂列「⋯」選單（popover） */
+.table-menu {
+  inset: auto;
+  top: calc(env(safe-area-inset-top) + 4rem);
+  right: max(var(--space-4), calc((100vw - var(--content-max)) / 2 + var(--space-4)));
+  min-width: 12rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+}
+
+.table-menu button {
+  width: 100%;
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.table-menu button + button {
+  border-top: 1px solid var(--color-border);
+}
+
+.table-menu button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 開局背景四方桌：只作預覽 */
+.seat-preview {
+  min-height: 120px;
+  padding-bottom: var(--space-3);
+  cursor: default;
+}
+
 /* 擲骰：三粒骰（點位 3×3），開局及牌桌共用 */
 .dice-setup {
   display: grid;
@@ -1244,23 +1290,71 @@ select {
   margin-bottom: var(--space-2);
 }
 
-/* 食糊表格：左欄番／台數、右欄出銃者（點選直列） */
-.win-cols {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.win-cols legend {
+/* 食糊表格：番／台數格（一行四個）、出銃者按座位排（中間自摸） */
+.win-legend {
   margin-bottom: var(--space-1);
 }
 
-.pick-list {
-  max-height: calc(5 * var(--touch-min) + 4 * var(--space-1));
+.pick-grid {
+  max-height: calc(4 * var(--touch-min) + 3 * var(--space-1));
   display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-1);
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.pick-table {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    ". top ."
+    "left center right"
+    ". bottom .";
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.pick-seat {
+  display: grid;
+  place-content: center;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.pick-seat small {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.pick-seat[aria-pressed="true"] small {
+  color: inherit;
+}
+
+.pick-seat[data-pos="top"] {
+  grid-area: top;
+}
+.pick-seat[data-pos="left"] {
+  grid-area: left;
+}
+.pick-seat[data-pos="right"] {
+  grid-area: right;
+}
+.pick-seat[data-pos="bottom"] {
+  grid-area: bottom;
+}
+.pick-seat[data-pos="center"] {
+  grid-area: center;
+  font-weight: 600;
+}
+
+/* 食糊者自己嗰格：唔可以揀 */
+div.pick-seat {
+  background: transparent;
+  color: var(--text-secondary);
+  border-style: dashed;
 }
 
 .pick-item {
