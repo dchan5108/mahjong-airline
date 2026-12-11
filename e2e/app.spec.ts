@@ -162,6 +162,10 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await helper.getByRole('button', { name: /^槓上開花/ }).click();
   await expect(helper.getByRole('button', { name: /^自摸/ })).toBeDisabled();
   await expect(helper).toContainText('合計 3 番');
+  // 參考表：唯讀，主要牌型有牌型圖
+  await helper.getByRole('button', { name: '參考表' }).click();
+  await expect(helper.getByRole('img', { name: '清一色例子' })).toBeVisible();
+  await helper.getByRole('button', { name: '計算' }).click();
   await helper.getByRole('button', { name: '帶入' }).click();
   await expect(sheet.getByRole('button', { name: '3', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -201,6 +205,20 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await page.getByRole('link', { name: '找數' }).click();
   await expect(page.getByRole('heading', { name: '機艙結算' })).toBeVisible();
   await expect(page.getByText('C → Ben')).toBeVisible();
+  // 牌桌及找數頁：375–430px 無橫向捲動
+  for (const width of [375, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const hash of ['#/game', '#/game/settle']) {
+      await page.goto(`/${hash}`);
+      await expect(page.getByRole('heading').first()).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow, `${hash} @ ${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+
   // 寫入飛行紀錄並結束（我 = D，本場打和）→ 過往牌局顯示已寫入
   await expect(page.getByText('我本場 HK$0')).toBeVisible();
   await page.getByRole('button', { name: '寫入飛行紀錄並結束牌局' }).click();

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { HK_FAN_GROUPS, HK_FAN_ITEMS } from '../../config/mahjong/hkFan';
+import { HK_TILE_EXAMPLES, TW_TILE_EXAMPLES } from '../../config/mahjong/tileExamples';
 import { TW_TAI_GROUPS, TW_TAI_ITEMS } from '../../config/mahjong/twTai';
 import { t } from '../../content/zh-HK';
 import {
@@ -10,13 +11,21 @@ import {
 } from '../../domain/mahjong/helper';
 import { Segmented, Stepper } from './controls';
 import type { Variant } from './rulesDraft';
+import { TileRow } from './TileRow';
 import { useSheet } from './useSheet';
 
 const h = t.game.helper;
 
-const DATA: Record<Variant, { groups: readonly string[]; items: readonly HelperItem[] }> = {
-  hk: { groups: HK_FAN_GROUPS, items: HK_FAN_ITEMS },
-  tw: { groups: TW_TAI_GROUPS, items: TW_TAI_ITEMS },
+const DATA: Record<
+  Variant,
+  {
+    groups: readonly string[];
+    items: readonly HelperItem[];
+    examples: Readonly<Record<string, string>>;
+  }
+> = {
+  hk: { groups: HK_FAN_GROUPS, items: HK_FAN_ITEMS, examples: HK_TILE_EXAMPLES },
+  tw: { groups: TW_TAI_GROUPS, items: TW_TAI_ITEMS, examples: TW_TILE_EXAMPLES },
 };
 
 /**
@@ -36,7 +45,7 @@ export function HelperSheet({
   const [selection, setSelection] = useState<HelperSelection>({});
   const sheet = useSheet(onClose);
 
-  const { groups, items } = DATA[variant];
+  const { groups, items, examples } = DATA[variant];
   const names: Record<string, string> = h.names[variant];
   const notes = h.notes[variant];
   const groupNames: Record<string, string> = h.groups[variant];
@@ -87,7 +96,17 @@ export function HelperSheet({
                   return (
                     <li key={item.id} className="helper-row">
                       {mode === 'ref' ? (
-                        <div className="helper-item">{label}</div>
+                        <div className="helper-item">
+                          <span className="helper-name">
+                            {label}
+                            {examples[item.id] && (
+                              <TileRow
+                                example={examples[item.id] ?? ''}
+                                label={t.game.tiles.example(names[item.id] ?? '')}
+                              />
+                            )}
+                          </span>
+                        </div>
                       ) : (item.max ?? 1) > 1 ? (
                         <div className="helper-item">
                           {label}

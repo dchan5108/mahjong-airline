@@ -329,6 +329,12 @@ export const t = {
         multiWinNotAllowed: '呢個設定唔支援一炮多響。',
       },
     },
+    tiles: {
+      numbers: ['一', '二', '三', '四', '五', '六', '七', '八', '九'],
+      suits: { m: '萬', p: '筒', s: '索' },
+      honors: { E: '東', S: '南', W: '西', N: '北', C: '中', F: '發', P: '白' },
+      example: (name: string) => `${name}例子`,
+    },
     helper: {
       title: { hk: '計番', tw: '計台' },
       reference: { hk: '番數表', tw: '台數表' },
