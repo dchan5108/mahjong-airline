@@ -11,6 +11,7 @@ src/
     dashboard/           首頁
     trips/               心儀目的地、destinationForm（與 onboarding 共用驗證）、Forecast
     log/                 飛行紀錄：記帳表單、統計、圖表、列表（同一時間範圍）
+    game/                牌局中心、快速計數；controls（Segmented、Stepper，香港／台灣共用）
     settings/            暱稱、備份還原
   components/            跨頁共用：BoardingPass、TicketArt（麻雀牌、條碼）、icons（全部內嵌 SVG 圖示）、UpdateBanner、useFormGuard
   domain/                純函數業務邏輯，無 React / IndexedDB 依賴
@@ -19,12 +20,14 @@ src/
     dates.ts             香港日曆日、日期驗證
     calc.ts              所有統計、旅行換算、參考目的地 fallback、未來預測（唯一來源）
     backup.ts            備份格式、匯入驗證
+    mahjong/             麻雀賠付（唯一來源）：hk.ts、tw.ts、common.ts（截糊、莊家輪替、加總為 0 檢查）、money.ts（HKD／AUD／TWD 最小單位）
   data/
     db.ts                Dexie schema、版本、首次 seed
     repo.ts              所有寫入操作
     hooks.ts             useLiveQuery 即時查詢
     formGuard.ts         未儲存表單登記（防止 PWA 更新遺失輸入）
   config/                常數及參考目的地選單（PRESET_DESTINATIONS，不會自動加入使用者清單）
+    mahjong/             香港倍數表、注碼、預設值；台灣底台選項；牌局貨幣（規則來源見 docs/phase0/v1-design.md）
   content/zh-HK.ts       所有介面文案
   styles/                tokens.css（語義化色彩、字體、間距變數；改色只改呢度）、global.css
 e2e/                     Playwright

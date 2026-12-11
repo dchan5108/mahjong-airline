@@ -90,7 +90,7 @@ test('old URLs redirect to flight log and pages fit 375–430px without sideways
 
   for (const width of [375, 390, 402, 430]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const hash of ['#/', '#/trips', '#/log', '#/settings']) {
+    for (const hash of ['#/', '#/trips', '#/game', '#/game/quick', '#/log', '#/settings']) {
       await page.goto(`/${hash}`);
       await page.waitForLoadState('networkidle');
       const overflow = await page.evaluate(
@@ -99,4 +99,23 @@ test('old URLs redirect to flight log and pages fit 375–430px without sideways
       expect(overflow, `${hash} @ ${width}px`).toBeLessThanOrEqual(0);
     }
   }
+});
+
+test('quick calculator shows Hong Kong and Taiwan payouts', async ({ page }) => {
+  await skipCheckIn(page);
+  await page.getByRole('link', { name: '牌局' }).click();
+  await page.getByRole('link', { name: /快速計數/ }).click();
+  // 五一、半辣上、全銃（預設），3 番出銃：出銃者付 HK$16
+  await page.getByRole('button', { name: '番減一' }).click();
+  await page.getByRole('button', { name: '番減一' }).click();
+  const result = page.locator('.game-result');
+  await expect(result).toContainText('出銃者付');
+  await expect(result).toContainText('16');
+  // 半銃：其他兩家各付 HK$4
+  await page.getByRole('button', { name: '半銃' }).click();
+  await expect(result).toContainText('其他兩家各付');
+  // 台灣：100/20，3 台放槍 = NT$160
+  await page.getByRole('button', { name: '台灣' }).click();
+  await expect(result).toContainText('放槍者付');
+  await expect(result).toContainText('160');
 });

@@ -40,6 +40,14 @@ export const SuitcaseIcon = () => (
   </Icon>
 );
 
+/** 牌局：兩隻麻雀牌 */
+export const TilesIcon = () => (
+  <Icon>
+    <rect x="3.5" y="4" width="8" height="11" rx="1.5" />
+    <rect x="12.5" y="9" width="8" height="11" rx="1.5" />
+  </Icon>
+);
+
 /** 飛行紀錄：筆記 + 長條 */
 export const LogIcon = () => (
   <Icon>

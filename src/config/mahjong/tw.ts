@@ -1,0 +1,14 @@
+/** 台灣麻將規則常數。來源：[B] zh.wikibooks 臺灣麻將；見 docs/phase0/v1-design.md §3.4、§4.2。 */
+
+/** 底／每台快捷選項（以元計）。 */
+export const TW_BASE_PRESETS = [
+  { base: 50, perTai: 10 },
+  { base: 100, perTai: 20 },
+  { base: 200, perTai: 50 },
+  { base: 300, perTai: 100 },
+] as const;
+
+/** 台數上限選項；0 = 不設上限。 */
+export const TW_CAP_OPTIONS = [0, 8, 16, 24] as const;
+
+export const TW_DEFAULTS = { base: 100, perTai: 20, capTai: 0 };

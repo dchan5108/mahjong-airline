@@ -1,6 +1,14 @@
 import { useSyncExternalStore } from 'react';
 
-export const ROUTES = ['dashboard', 'trips', 'log', 'log/new', 'settings'] as const;
+export const ROUTES = [
+  'dashboard',
+  'trips',
+  'game',
+  'game/quick',
+  'log',
+  'log/new',
+  'settings',
+] as const;
 export type Route = (typeof ROUTES)[number];
 
 /** 舊版網址轉到合併後的「飛行紀錄」。 */

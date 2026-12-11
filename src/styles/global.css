@@ -67,7 +67,7 @@ select {
   position: fixed;
   inset: auto 0 0 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   background: var(--bg-card);
   border-top: 1px solid var(--color-border);
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -527,4 +527,160 @@ select {
 .chip-status.earn {
   background: var(--color-win);
   color: var(--text-on-jade);
+}
+
+/* 牌局（麻雀計算機） */
+.game-menu {
+  padding: 0;
+}
+
+.game-menu-row {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: var(--text-sm);
+}
+
+.game-menu li:last-child .game-menu-row {
+  border-bottom: 0;
+}
+
+.game-menu-row strong {
+  font-size: var(--text-md);
+}
+
+.game-menu-row[aria-disabled="true"] {
+  color: var(--text-secondary);
+}
+
+.game-quick {
+  gap: var(--space-3);
+}
+
+.game-title {
+  flex: 1;
+  font-size: var(--text-lg);
+}
+
+.game-settings,
+.game-custom,
+.game-input {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.game-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.game-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.stepper-label {
+  color: var(--text-secondary);
+}
+
+.stepper .btn {
+  min-width: var(--touch-min);
+  padding: 0;
+  font-size: var(--text-lg);
+}
+
+.stepper .btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.stepper output {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper.large output {
+  font-size: var(--text-xl);
+}
+
+.chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.game-result {
+  border-top: 1px solid var(--color-border);
+}
+
+.game-result dl {
+  margin: 0;
+}
+
+.game-result dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--bg-subtle);
+}
+
+.game-result dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-detail {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+}
+
+.game-paytable summary {
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  color: var(--color-jade);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.game-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-table th,
+.game-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: right;
+}
+
+.game-table thead th {
+  color: var(--text-secondary);
+  font-weight: 400;
+  background: var(--bg-subtle);
+}
+
+.game-table th:first-child {
+  text-align: left;
 }

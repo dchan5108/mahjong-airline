@@ -1,8 +1,10 @@
-import { LogIcon, SuitcaseIcon, TicketIcon } from './components/icons';
+import { LogIcon, SuitcaseIcon, TicketIcon, TilesIcon } from './components/icons';
 import { UpdateBanner } from './components/UpdateBanner';
 import { t } from './content/zh-HK';
 import { useSettings } from './data/hooks';
 import { DashboardPage } from './features/dashboard/DashboardPage';
+import { GamePage } from './features/game/GamePage';
+import { QuickCalcPage } from './features/game/QuickCalcPage';
 import { LogPage } from './features/log/LogPage';
 import { OnboardingPage } from './features/onboarding/OnboardingPage';
 import { SettingsPage } from './features/settings/SettingsPage';
@@ -12,12 +14,15 @@ import { href, type Route, useRoute } from './route';
 const NAV_ITEMS = [
   { route: 'dashboard', Icon: TicketIcon },
   { route: 'trips', Icon: SuitcaseIcon },
+  { route: 'game', Icon: TilesIcon },
   { route: 'log', Icon: LogIcon },
 ] as const;
 
 const PAGES: Record<Route, () => React.JSX.Element> = {
   dashboard: DashboardPage,
   trips: TripsPage,
+  game: GamePage,
+  'game/quick': QuickCalcPage,
   log: () => <LogPage />,
   'log/new': () => <LogPage startAdding />,
   settings: SettingsPage,
@@ -35,7 +40,7 @@ export default function App() {
     );
 
   const Page = PAGES[route];
-  const active = route === 'log/new' ? 'log' : route;
+  const active = route === 'log/new' ? 'log' : route === 'game/quick' ? 'game' : route;
   return (
     <div className="app">
       <Page key={route} />
