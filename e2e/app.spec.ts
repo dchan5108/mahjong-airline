@@ -111,9 +111,8 @@ test('quick calculator shows Hong Kong and Taiwan payouts', async ({ page }) => 
   const result = sheet.locator('.game-result');
   await expect(result).toContainText('出銃者付');
   await expect(result).toContainText('16');
-  // 超過爆棚：以 10 番計
-  await sheet.getByRole('button', { name: '10', exact: true }).click();
-  await sheet.getByRole('button', { name: '番加一' }).click();
+  // 番數格：一行四格，最後一格「10+」= 爆棚
+  await sheet.getByRole('button', { name: '10+', exact: true }).click();
   await expect(result).toContainText('已爆棚，以 10 番計');
   await sheet.getByRole('button', { name: '3', exact: true }).click();
   // 規則預設收合；展開後改半銃：其他兩家各付 HK$4
@@ -239,17 +238,25 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   ).toBeVisible();
   await page.getByRole('dialog', { name: '計番' }).getByRole('button', { name: '關閉' }).click();
 
-  // 牌桌「開新牌局」：沿用玩家及玩法 → 直接開新一局；唔沿用玩家 → 回到開局（預設 A–D）
+  // 牌桌「開新牌局」：每次都彈出開局視窗；沿用玩家 → 名稱預填；唔沿用玩家 → 預設 A–D
+  const names = page.getByRole('dialog', { name: '四人牌局 · 開局' }).getByRole('textbox');
+  const nameValues = () =>
+    names.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  await names.first().fill('Ken');
   await page.getByRole('button', { name: '開始牌局' }).click();
   await page.getByRole('button', { name: '更多' }).click();
   await page.getByRole('button', { name: '開新牌局' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '開新牌局' }).click();
+  await expect(names).toHaveCount(4);
+  expect(await nameValues()).toContain('Ken');
+  await page.getByRole('button', { name: '開始牌局' }).click();
   await expect(page.getByRole('button', { name: '流局' })).toBeVisible();
   await page.getByRole('button', { name: '更多' }).click();
   await page.getByRole('button', { name: '開新牌局' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '沿用現有玩家' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '開新牌局' }).click();
   await expect(page.getByRole('button', { name: '開始牌局' })).toBeVisible();
+  expect(await nameValues()).toEqual(['A', 'B', 'C', 'D']);
 
   // 未開局：揀台灣麻將 → 工具列變「台數表」
   await page.getByText('更改').click();

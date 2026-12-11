@@ -6,8 +6,6 @@
 /** 半辣上倍數（0–13 番）：4 番以下每番加倍，之後每兩番加倍，單數番為前一級 × 1.5。[W] */
 export const HK_HALF_SPICY = [1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384] as const;
 export const HK_MAX_FAN = HK_HALF_SPICY.length - 1;
-/** 番數快捷鍵（只顯示起糊至爆棚之間）。 */
-export const HK_QUICK_FAN = [3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 /**
  * 有出處的注碼 [S]：u = 雞糊（0 番）時出銃者所付金額，以「分（元的百分之一）」表示，

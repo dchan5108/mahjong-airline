@@ -8,6 +8,7 @@ import {
   SwapIcon,
   UndoIcon,
 } from '../../components/icons';
+import { SEAT_ANIMALS } from '../../config/mahjong/seats';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
 import {
@@ -84,6 +85,7 @@ function SeatCard({
       <span className="seat-wind">{wind}</span>
       {isDealer && <span className="seat-dealer">{tb.dealerTag}</span>}
       <span className="seat-name">
+        <span className="seat-animal">{SEAT_ANIMALS[seat]}</span>
         {game.players[player]}
         {game.me === player && <span className="seat-me">{g.setup.me}</span>}
       </span>

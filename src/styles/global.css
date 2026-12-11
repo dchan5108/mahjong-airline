@@ -609,10 +609,6 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
-.stepper.large output {
-  font-size: var(--text-xl);
-}
-
 .chip:disabled {
   opacity: 0.4;
   cursor: not-allowed;
@@ -785,6 +781,51 @@ select {
   color: var(--color-jade);
 }
 
+/* 首頁及牌桌：固定一屏（內容按可用高度伸縮；細螢幕塞唔落先容許捲動）。
+   grid 1fr + min-height：最少填滿一屏，內容超出先撐高。 */
+.app:has(.home-page),
+.app:has(.game-table-page) {
+  display: grid;
+  grid-template-rows: 1fr;
+  /* 底部導航有 1px 上邊框 */
+  padding-bottom: calc(env(safe-area-inset-bottom) + var(--nav-height) + 1px + var(--space-3));
+}
+
+/* 牌桌要定高先可以按比例分配；極矮螢幕最少 570px（牌桌 340px），超出就捲動 */
+.app:has(.game-table-page) {
+  height: max(100dvh, 570px);
+}
+
+.home-page,
+.game-table-page {
+  width: 100%;
+}
+
+.home-page {
+  align-content: start;
+}
+
+@media (max-height: 800px) {
+  .home-page {
+    gap: var(--space-2);
+  }
+
+  .home-page .footer-joke {
+    display: none;
+  }
+
+  .home-page .home-status {
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+@media (max-height: 700px) {
+  .home-page .page-header .muted,
+  .home-page .home-loss-line {
+    display: none;
+  }
+}
+
 /* 四方位記分：整頁絨布（只限牌桌頁），牌卡模擬麻雀牌厚度 */
 .app:has(.game-table-page) {
   background: radial-gradient(circle at 50% 45%, var(--felt-light) 0%, var(--felt-dark) 85%);
@@ -792,6 +833,8 @@ select {
 }
 
 .game-table-page {
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: var(--space-3);
 }
 
@@ -855,8 +898,15 @@ select {
     ". top ."
     "left center right"
     ". bottom .";
+  /* 三行平分可用高度；最少 340px，更矮先捲動 */
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  min-height: 340px;
   gap: var(--space-2);
-  align-items: center;
+  align-items: stretch;
+}
+
+.felt-grid > * {
+  min-height: 0;
 }
 
 .felt-top {
@@ -944,7 +994,6 @@ select {
 
 /* 開局背景四方桌：只作預覽 */
 .seat-preview {
-  min-height: 120px;
   padding-bottom: var(--space-3);
   cursor: default;
 }
@@ -1003,7 +1052,8 @@ select {
 .seat {
   position: relative;
   width: 100%;
-  min-height: 170px;
+  height: 100%;
+  min-height: 0;
   display: grid;
   align-content: end;
   justify-items: center;
@@ -1060,6 +1110,10 @@ select {
   font-size: var(--text-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.seat-animal {
+  margin-right: var(--space-1);
 }
 
 .seat-me {
@@ -1251,10 +1305,6 @@ select {
 .game-ui .chips {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
-}
-
-.game-ui .points-chips {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .game-ui .segmented button,

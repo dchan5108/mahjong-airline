@@ -12,7 +12,7 @@ import { Table } from './TablePage';
 export function GamePage() {
   const settings = useSettings();
   const active = useActiveGame();
-  /** 牌桌上「開新牌局」揀咗唔沿用某啲設定時，開局表單用呢個預填。 */
+  /** 牌桌上「開新牌局」：沿用嘅玩家／玩法用嚟預填開局視窗。 */
   const [prefill, setPrefill] = useState<NewGamePrefill | null>(null);
   if (!settings || active === undefined) return <p className="page muted">{t.loading}</p>;
 
@@ -25,12 +25,9 @@ export function GamePage() {
       ...(keep.rules ? { rules: game.rules } : {}),
       ...(keep.players ? { players, ...(me !== undefined ? { me } : {}) } : {}),
     };
-    if (kept.rules && kept.players) {
-      await repo.createGame({ rules: kept.rules, players: kept.players, me, initialDealer: 0 });
-    } else {
-      setPrefill(kept);
-      await repo.finishGame(game.id);
-    }
+    // 每次都彈出開局視窗，確認名稱先開局。
+    setPrefill(kept);
+    await repo.finishGame(game.id);
   };
 
   return active ? (

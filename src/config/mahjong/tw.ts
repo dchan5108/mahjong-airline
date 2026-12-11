@@ -17,5 +17,3 @@ export const TW_DEFAULTS = { base: 100, perTai: 20, capTai: 0 };
 export const TW_MAX_TAI = 99;
 /** 食糊表格台數直列上限（無上限時）。 */
 export const TW_PICK_MAX_TAI = 30;
-/** 台數快捷鍵。 */
-export const TW_QUICK_TAI = [1, 2, 3, 4, 5, 6, 8, 10] as const;

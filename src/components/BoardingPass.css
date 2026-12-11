@@ -209,3 +209,46 @@
   font-weight: 700;
   color: var(--color-jade);
 }
+
+/* 矮螢幕（例如 Safari 有工具列）：收窄間距，等首頁一屏放得落 */
+@media (max-height: 800px) {
+  .pass-head {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .pass-body {
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .pass-info {
+    padding: var(--space-2) 0;
+  }
+
+  .pass-foot {
+    padding-bottom: var(--space-3);
+  }
+
+  /* 百分比已喺進度條旁邊 */
+  .pass-used {
+    display: none;
+  }
+}
+
+@media (max-height: 700px) {
+  .pass-body {
+    gap: var(--space-2);
+  }
+
+  .pass-info {
+    padding: var(--space-1) 0;
+  }
+
+  .pass-route .code {
+    font-size: var(--text-xl);
+  }
+
+  .pass .stat-value.big {
+    font-size: var(--text-xl);
+  }
+}

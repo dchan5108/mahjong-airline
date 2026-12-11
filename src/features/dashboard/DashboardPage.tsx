@@ -18,7 +18,7 @@ export function DashboardPage() {
   const next = main ? convertToTrips(all.netLossCents, main.budgetCents) : null;
 
   return (
-    <main className="page">
+    <main className="page home-page">
       <header className="page-header">
         <div>
           <h1 className="page-title sponsor-title">
@@ -43,7 +43,11 @@ export function DashboardPage() {
 
       {(all.netLossCents > 0 || (main && next)) && (
         <section className="card home-status">
-          {all.netLossCents > 0 && <p style={{ margin: 0 }}>{d.netLossLine}</p>}
+          {all.netLossCents > 0 && (
+            <p className="home-loss-line" style={{ margin: 0 }}>
+              {d.netLossLine}
+            </p>
+          )}
           {main && next && (
             <p className="muted" style={{ margin: 0 }}>
               {d.nextTicket(main.name, formatHKD(next.gapCents))}
