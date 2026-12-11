@@ -168,6 +168,25 @@ describe('backup games (v2)', () => {
     expect(roundTrip(withGames([bad])).ok).toBe(false);
   });
 
+  it('round-trips 詐糊 rules and rounds; old games without them still restore', () => {
+    const g = game();
+    g.rules = {
+      variant: 'tw',
+      currency: 'TWD',
+      tw: { baseMinor: 100, perTaiMinor: 20, capTai: 0, falseWinTai: 5 },
+      falseWinDealer: 'dealerPasses',
+    };
+    // 第一局閒家乙胡 → 乙做莊；莊家乙詐胡：三家都加莊家台，5+1 台 = 220
+    g.rounds.push({ kind: 'falseWin', seat: 1, deltas: [220, -660, 220, 220] });
+    const result = roundTrip(createBackup({ records: [], destinations: [], games: [g] }));
+    expect(result.ok && result.data.games).toEqual([g]);
+    const badMode = { ...g, rules: { ...g.rules, falseWinDealer: 'later' } };
+    expect(roundTrip(withGames([badMode])).ok).toBe(false);
+    const badSeat = { ...g, rounds: [{ kind: 'falseWin', seat: 9, deltas: [0, 0, 0, 0] }] };
+    expect(roundTrip(withGames([badSeat])).ok).toBe(false);
+    expect(roundTrip(withGames([game()])).ok).toBe(true);
+  });
+
   it('rejects tampered rounds, bad rules and duplicates', () => {
     const tampered = game();
     tampered.rounds = [

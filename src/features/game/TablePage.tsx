@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { LogIcon, PlusIcon, SettleIcon, SwapIcon, UndoIcon } from '../../components/icons';
+import {
+  DiceIcon,
+  LogIcon,
+  PlusIcon,
+  SettleIcon,
+  SwapIcon,
+  UndoIcon,
+} from '../../components/icons';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
 import {
@@ -16,6 +23,8 @@ import {
 import { formatMinor } from '../../domain/mahjong/money';
 import type { Seat } from '../../domain/mahjong/types';
 import { href } from '../../route';
+import { DiceSheet } from './Dice';
+import { FalseWinSheet } from './FalseWinSheet';
 import { ToolButton, useGameTools } from './GameTools';
 import { type KeepChoice, NewGameSheet } from './NewGameSheet';
 import { draftFromRules } from './rulesDraft';
@@ -34,6 +43,8 @@ function roundText(round: Round, game: Game, before: GameState): string {
   const unit = g.unit[game.rules.variant];
   if (round.kind === 'draw') return tb.logDraw;
   if (round.kind === 'swap') return tb.logSwap(name(round.a), name(round.b));
+  if (round.kind === 'falseWin')
+    return g.falseWin.log(name(round.seat), g.falseWin.name[game.rules.variant]);
   if (round.kind === 'multiWin')
     return tb.logMulti(round.winners.map((w) => name(w.seat)).join('、'), name(round.discarder));
   return round.selfDraw || round.discarder === undefined
@@ -87,18 +98,18 @@ export function Table({ game, onNewGame }: { game: Game; onNewGame: (keep: KeepC
   const [swapping, setSwapping] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [newGame, setNewGame] = useState(false);
+  const [falseWin, setFalseWin] = useState(false);
+  const [dice, setDice] = useState(false);
   const tools = useGameTools(draftFromRules(game.rules));
   const state = replay(game);
   const steps = replaySteps(game);
   const layout = tableLayout(game.me === undefined ? undefined : seatOf(state, game.me));
-  // 局數只計食糊及流局，不計換位。
-  let no = 0;
+  // 局數跟重播（換位不計局；詐糊按開局選項可能不計局）。
   const log = game.rounds.map((round, i) => {
-    if (round.kind !== 'swap') no++;
     const before = steps[i] ?? state;
     return {
       key: i,
-      label: round.kind === 'swap' ? '' : tb.round(no),
+      label: round.kind === 'swap' ? '' : tb.round(before.roundNo),
       text: roundText(round, game, before),
     };
   });
@@ -161,12 +172,25 @@ export function Table({ game, onNewGame }: { game: Game; onNewGame: (keep: KeepC
           {state.dealer.streak > 0 && (
             <span className="table-pill">{tb.streak(state.dealer.streak)}</span>
           )}
-          <button
-            type="button"
-            className="table-chip"
-            onClick={() => repo.addRound(game.id, { kind: 'draw' })}
-          >
-            {tb.draw}
+          <div className="felt-actions">
+            <button
+              type="button"
+              className="table-chip felt-action"
+              onClick={() => repo.addRound(game.id, { kind: 'draw' })}
+            >
+              {tb.draw}
+            </button>
+            <button
+              type="button"
+              className="table-chip felt-action"
+              onClick={() => setFalseWin(true)}
+            >
+              {g.falseWin.name[game.rules.variant]}
+            </button>
+          </div>
+          <button type="button" className="table-chip" onClick={() => setDice(true)}>
+            <DiceIcon />
+            {g.dice.roll}
           </button>
         </div>
         <div className="felt-right">{card(layout.right)}</div>
@@ -189,6 +213,19 @@ export function Table({ game, onNewGame }: { game: Game; onNewGame: (keep: KeepC
       )}
       {newGame && <NewGameSheet onConfirm={onNewGame} onClose={() => setNewGame(false)} />}
       {tools.sheet}
+      {falseWin && <FalseWinSheet game={game} state={state} onClose={() => setFalseWin(false)} />}
+      {dice && (
+        <DiceSheet
+          dealer={state.dealer.dealer}
+          label={(seat) =>
+            g.dice.breakFrom(
+              windName(seatWind(seat, state.dealer.dealer)),
+              game.players[state.playerAt[seat]],
+            )
+          }
+          onClose={() => setDice(false)}
+        />
+      )}
       {swapping && <SwapSheet game={game} state={state} onClose={() => setSwapping(false)} />}
       {winner !== null && (
         <WinSheet game={game} state={state} winner={winner} onClose={() => setWinner(null)} />

@@ -1,5 +1,6 @@
 /** 規則表單狀態 ↔ 牌局規則（快速計數及開局共用）。 */
 import type { MahjongCurrency } from '../../config/mahjong/currency';
+import { FALSE_WIN_DEALER_DEFAULT, type FalseWinDealer } from '../../config/mahjong/falseWin';
 import {
   HK_DEALER_BONUS_FAN,
   HK_DEFAULTS,
@@ -37,6 +38,10 @@ export interface RulesDraft {
   twBase: string;
   twPerTai: string;
   twCap: number;
+  /** 詐糊後莊家點計（開局選項）。 */
+  falseWinDealer: FalseWinDealer;
+  /** 台灣詐胡台數；null = 跟台數上限（唔儲存）。 */
+  twFalseWinTai: number | null;
 }
 
 export const DEFAULT_DRAFT: RulesDraft = {
@@ -56,6 +61,8 @@ export const DEFAULT_DRAFT: RulesDraft = {
   twBase: String(TW_DEFAULTS.base),
   twPerTai: String(TW_DEFAULTS.perTai),
   twCap: TW_DEFAULTS.capTai,
+  falseWinDealer: FALSE_WIN_DEALER_DEFAULT,
+  twFalseWinTai: null,
 };
 
 /** 預設玩法（撳一下套用）：香港 = 注碼 × 半辣／辣辣（全銃、預設起糊及爆棚）；台灣 = 底／台。 */
@@ -118,6 +125,7 @@ export function draftToRules(d: RulesDraft): GameRules | null {
     const unitMinor = draftUnitMinor(d);
     if (unitMinor === null) return null;
     return {
+      falseWinDealer: d.falseWinDealer,
       variant: 'hk',
       currency: d.currency,
       stake: d.stake,
@@ -137,14 +145,34 @@ export function draftToRules(d: RulesDraft): GameRules | null {
   const baseMinor = parseToMinor(d.twBase, d.currency);
   const perTaiMinor = parseToMinor(d.twPerTai, d.currency);
   if (baseMinor === null || perTaiMinor === null || perTaiMinor === 0) return null;
-  return { variant: 'tw', currency: d.currency, tw: { baseMinor, perTaiMinor, capTai: d.twCap } };
+  // 詐胡台數唔可以超過台數上限（計費時亦會封頂）。
+  const falseWinTai =
+    d.twFalseWinTai === null
+      ? null
+      : d.twCap > 0
+        ? Math.min(d.twFalseWinTai, d.twCap)
+        : d.twFalseWinTai;
+  return {
+    falseWinDealer: d.falseWinDealer,
+    variant: 'tw',
+    currency: d.currency,
+    tw: {
+      baseMinor,
+      perTaiMinor,
+      capTai: d.twCap,
+      ...(falseWinTai === null ? {} : { falseWinTai }),
+    },
+  };
 }
 
 /** 上次開局設定 → 表單（自訂注碼以「起糊番數、自摸每家」金額還原）。 */
 export function draftFromRules(rules: GameRules): RulesDraft {
+  const falseWinDealer = rules.falseWinDealer ?? FALSE_WIN_DEALER_DEFAULT;
   if (rules.variant === 'tw')
     return {
       ...DEFAULT_DRAFT,
+      falseWinDealer,
+      twFalseWinTai: rules.tw.falseWinTai ?? null,
       variant: 'tw',
       currency: rules.currency,
       twBase: minorToInput(rules.tw.baseMinor, rules.currency),
@@ -154,6 +182,7 @@ export function draftFromRules(rules: GameRules): RulesDraft {
   const h = rules.hk;
   return {
     ...DEFAULT_DRAFT,
+    falseWinDealer,
     variant: 'hk',
     currency: rules.currency,
     stake: rules.stake,

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { MAHJONG_CURRENCIES } from '../../config/mahjong/currency';
+import { FALSE_WIN_DEALER_OPTIONS } from '../../config/mahjong/falseWin';
 import { HK_DEALER_BONUS_FAN, HK_MAX_FAN, HK_STAKES } from '../../config/mahjong/hk';
-import { TW_BASE_PRESETS, TW_CAP_OPTIONS } from '../../config/mahjong/tw';
+import { TW_BASE_PRESETS, TW_CAP_OPTIONS, TW_MAX_TAI } from '../../config/mahjong/tw';
 import { t } from '../../content/zh-HK';
 import type { GameRules } from '../../domain/mahjong/game';
 import { hkPayoutTable } from '../../domain/mahjong/hk';
@@ -25,7 +26,7 @@ const g = t.game;
 const TW_TABLE_TAI = [1, 2, 3, 4, 5, 8, 16];
 
 /**
- * 香港／台灣共用的規則表單。gameOptions = 開局才需要的選項（多人食糊、流局、莊家加番）。
+ * 香港／台灣共用的規則表單。gameOptions = 開局才需要的選項（多人食糊、流局、莊家加番、詐糊）。
  */
 export function RulesForm({
   draft,
@@ -259,7 +260,53 @@ export function RulesForm({
           {gameOptions && <p className="muted game-detail">{g.twDealerNote}</p>}
         </>
       )}
+      {gameOptions && <FalseWinOptions draft={draft} onChange={onChange} />}
     </div>
+  );
+}
+
+/** 詐糊（使用者確認嘅規則，2026-12-11）：莊家點計；台灣另設詐胡台數 N（預設跟上限）。 */
+function FalseWinOptions({
+  draft,
+  onChange,
+}: {
+  draft: RulesDraft;
+  onChange: (draft: RulesDraft) => void;
+}) {
+  const f = g.falseWin;
+  const v = draft.variant;
+  const tai = draft.twFalseWinTai ?? draft.twCap;
+  return (
+    <fieldset className="game-fieldset game-settings">
+      <legend className="stepper-label">{f.section[v]}</legend>
+      <p className="muted game-detail">{v === 'hk' ? f.hkRule(draft.capFan) : f.twRule}</p>
+      {v === 'tw' && (
+        <>
+          <Stepper
+            label={f.twTai}
+            value={draft.twCap > 0 ? Math.min(tai, draft.twCap) : tai}
+            min={0}
+            max={draft.twCap > 0 ? draft.twCap : TW_MAX_TAI}
+            onChange={(n) => onChange({ ...draft, twFalseWinTai: n })}
+          />
+          {draft.twFalseWinTai === null && (
+            <p className="muted game-detail">
+              {draft.twCap > 0 ? f.twFollowCap(draft.twCap) : f.twUnset}
+            </p>
+          )}
+        </>
+      )}
+      <div className="game-option">
+        <span className="stepper-label">{f.dealerLabel}</span>
+        <Segmented
+          label={f.dealerLabel}
+          value={draft.falseWinDealer}
+          options={FALSE_WIN_DEALER_OPTIONS.map((o) => ({ value: o, label: f.dealer[o] }))}
+          onChange={(falseWinDealer) => onChange({ ...draft, falseWinDealer })}
+        />
+      </div>
+      <p className="muted game-detail">{f.dealerNote[draft.falseWinDealer]}</p>
+    </fieldset>
   );
 }
 

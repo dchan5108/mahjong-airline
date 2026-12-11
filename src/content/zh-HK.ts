@@ -269,6 +269,34 @@ export const t = {
     },
     twDealerNote:
       '莊家 +1 台，連 N 拉 N 共 2N+1 台，只加喺同莊家有關嘅付款，記分時自動計入。流局連莊。不設一炮多響。',
+    falseWin: {
+      name: { hk: '詐糊', tw: '詐胡' },
+      section: { hk: '詐糊', tw: '詐胡' },
+      dealerLabel: '詐糊之後莊家',
+      dealer: { replay: '莊不變', asDraw: '當流局', dealerPasses: '莊詐糊過莊' },
+      dealerNote: {
+        replay: '當呢局重打：莊家、連莊同局數都唔變。',
+        asDraw: '按流局規則處理連莊／過莊，局數 +1。',
+        dealerPasses: '莊家詐糊就過莊（局數 +1）；閒家詐糊，莊家同局數不變。',
+      },
+      hkRule: (fan: number) => `詐糊者賠另外三家，每家當自摸爆棚（${fan} 番）計。`,
+      twTai: '詐胡台數',
+      twRule: '詐胡者賠另外三家，每家「底＋N 台」；涉及莊家加莊家台（連 N 拉 N）。',
+      twFollowCap: (n: number) => `預設跟台數上限（${n} 台）。`,
+      twUnset: '未設定：冇台數上限，請用 ＋ 設定詐胡台數，否則唔可以記詐胡。',
+      pick: { hk: '邊位詐糊？', tw: '邊位詐胡？' },
+      confirm: { hk: '確認詐糊', tw: '確認詐胡' },
+      log: (name: string, label: string) => `${name} ${label}`,
+    },
+    dice: {
+      roll: '擲骰',
+      rollForDealer: '擲骰定莊',
+      again: '再擲',
+      total: (n: number) => `合共 ${n} 點`,
+      dealerResult: (name: string) => `由東位數起 → ${name} 做莊`,
+      breakFrom: (wind: string, name: string) => `由莊家數起 → ${wind}位（${name}）`,
+      dice: (faces: string) => `骰：${faces}`,
+    },
     setup: {
       title: '四人牌局 · 開局',
       players: '玩家（座位按摸牌次序）',
@@ -328,6 +356,7 @@ export const t = {
         invalidSeats: { hk: '請揀出銃者。', tw: '請揀放槍者。' },
         notInteger: '金額除唔盡，請檢查注碼。',
         multiWinNotAllowed: '呢個設定唔支援一炮多響。',
+        falseWinTaiMissing: '未設定詐胡台數（開局時冇台數上限），唔可以記詐胡。',
       },
     },
     tiles: {

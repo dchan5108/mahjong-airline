@@ -890,6 +890,66 @@ select {
   width: 100%;
 }
 
+.felt-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+/* 中間面板窄：兩粒掣並排時收細左右 padding，避免兩個字斷行 */
+.felt-action {
+  padding: 0 var(--space-1);
+  white-space: nowrap;
+}
+
+/* 擲骰：三粒骰（點位 3×3），開局及牌桌共用 */
+.dice-setup {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.dice-btn {
+  justify-self: start;
+  grid-auto-flow: column;
+  gap: var(--space-1);
+}
+
+.dice-result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dice-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.die {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  padding: var(--space-1);
+  border: 1px solid var(--tile-edge);
+  border-radius: var(--radius-sm);
+  background: var(--tile-face);
+  box-shadow: 0 2px 0 var(--tile-back);
+}
+
+.pip {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+}
+
+.pip.on {
+  background: var(--text-primary);
+}
+
 .felt-round {
   color: var(--color-focus);
 }

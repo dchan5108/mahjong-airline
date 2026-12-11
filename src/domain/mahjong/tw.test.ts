@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { isBalanced } from './common';
-import { type TwRules, twDealerTai, twNextDealer, twPayout, twPayoutTable } from './tw';
+import {
+  type TwRules,
+  twDealerTai,
+  twFalseWinPayout,
+  twFalseWinTai,
+  twNextDealer,
+  twPayout,
+  twPayoutTable,
+} from './tw';
 import type { Seat } from './types';
 
 /** 100/20（TWD 最小單位 = 1 元）。 */
@@ -106,6 +114,41 @@ describe('twPayoutTable', () => {
       { tai: 1, amount: 120 },
       { tai: 4, amount: 180 },
       { tai: 8, amount: 260 },
+    ]);
+  });
+});
+
+describe('twFalseWinPayout（詐胡：賠三家，每家底＋N 台，涉及莊家加 1+2N）', () => {
+  const capped: TwRules = { ...rules, capTai: 16 };
+
+  it('N 預設跟台數上限；冇上限又冇設定 → 不能記', () => {
+    expect(twFalseWinTai(capped)).toBe(16);
+    expect(twFalseWinTai({ ...capped, falseWinTai: 5 })).toBe(5);
+    expect(twFalseWinTai(rules)).toBeNull();
+    expect(twFalseWinPayout(rules, { faulty: 1, dealer: 0, streak: 0 })).toEqual({
+      ok: false,
+      error: 'falseWinTaiMissing',
+    });
+  });
+
+  it('閒家詐胡：賠莊家加莊家台，賠閒家只計 N 台', () => {
+    // 莊 16+1 = 17 台 → 100 + 340；閒 16 台 → 100 + 320
+    expect(deltas(twFalseWinPayout(capped, { faulty: 2, dealer: 0, streak: 0 }))).toEqual([
+      440, 420, -1280, 420,
+    ]);
+  });
+
+  it('莊家（連一）詐胡：三家都加 1+2×1 台', () => {
+    // 16+3 = 19 台 → 100 + 380
+    expect(deltas(twFalseWinPayout(capped, { faulty: 0, dealer: 0, streak: 1 }))).toEqual([
+      -1440, 480, 480, 480,
+    ]);
+  });
+
+  it('自設 N（冇上限）', () => {
+    const custom: TwRules = { ...rules, falseWinTai: 5 };
+    expect(deltas(twFalseWinPayout(custom, { faulty: 1, dealer: 0, streak: 0 }))).toEqual([
+      220, -620, 200, 200,
     ]);
   });
 });

@@ -1,11 +1,14 @@
 import { type FormEvent, useState } from 'react';
+import { DiceIcon } from '../../components/icons';
 import { MAX_PLAYER_NAME_LENGTH } from '../../config/app';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
+import { rollDice, seatFromDice } from '../../domain/mahjong/dice';
 import type { Players } from '../../domain/mahjong/game';
 import { SEATS, type Seat } from '../../domain/mahjong/types';
 import { isValidPlayerName } from '../../domain/mahjong/validate';
 import type { Settings } from '../../domain/types';
+import { DiceFaces } from './Dice';
 import { useGameTools } from './GameTools';
 import { PayoutTable, RulesPanel } from './RulesForm';
 import { DEFAULT_DRAFT, draftFromRules, draftToRules } from './rulesDraft';
@@ -25,9 +28,21 @@ export function NewGame({ last }: { last: NewGamePrefill | undefined }) {
   const [me, setMe] = useState<Seat | undefined>(last?.me);
   const [dealer, setDealer] = useState<Seat>(0);
   const [error, setError] = useState<string | null>(null);
+  const [dice, setDice] = useState<{ values: number[]; dealer: Seat } | null>(null);
 
   const rules = draftToRules(draft);
   const tools = useGameTools(draft);
+
+  /** 擲骰定莊：由東位（座位 0）數起；之後仍可手動改莊。 */
+  const rollForDealer = () => {
+    const values = rollDice();
+    const rolled = seatFromDice(
+      values.reduce((a, b) => a + b, 0),
+      0,
+    );
+    setDice({ values, dealer: rolled });
+    setDealer(rolled);
+  };
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -55,6 +70,20 @@ export function NewGame({ last }: { last: NewGamePrefill | undefined }) {
 
         <fieldset className="game-fieldset game-players">
           <legend className="stepper-label">{s.players}</legend>
+          <div className="dice-setup">
+            <button type="button" className="btn dice-btn" onClick={rollForDealer}>
+              <DiceIcon />
+              {dice ? t.game.dice.again : t.game.dice.rollForDealer}
+            </button>
+            {dice && (
+              <div aria-live="polite">
+                <DiceFaces values={dice.values} />
+                <p className="muted game-detail">
+                  {t.game.dice.dealerResult(players[dice.dealer] ?? '')}
+                </p>
+              </div>
+            )}
+          </div>
           {SEATS.map((seat) => (
             <div key={seat} className="game-player">
               <span className="game-wind">{windName(seat)}</span>

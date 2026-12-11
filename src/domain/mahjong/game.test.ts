@@ -221,3 +221,59 @@ describe('換位', () => {
     });
   });
 });
+
+describe('詐糊：莊家點計（開局選項）', () => {
+  const twCapped: GameRules = {
+    variant: 'tw',
+    currency: 'TWD',
+    tw: { baseMinor: 100, perTaiMinor: 20, capTai: 16 },
+  };
+  const fw = (seat: 0 | 1 | 2 | 3): RoundInput => ({ kind: 'falseWin', seat });
+
+  it('replay（預設，包括舊牌局冇此欄）：莊家、連莊、局數不變，只計收付', () => {
+    const s = replay(play(hk, [fw(0)]));
+    expect(s.dealer).toEqual({ dealer: 0, streak: 0 });
+    expect(s.roundNo).toBe(1);
+    expect(s.scores).toEqual([-38400, 12800, 12800, 12800]);
+  });
+
+  it('asDraw：按流局規則（香港預設流局連莊；台灣流局連莊）', () => {
+    const h = replay(play({ ...hk, falseWinDealer: 'asDraw' }, [fw(2)]));
+    expect(h.dealer).toEqual({ dealer: 0, streak: 1 });
+    expect(h.roundNo).toBe(2);
+    const noKeep: GameRules = {
+      variant: 'hk',
+      currency: 'HKD',
+      stake: 'five-one',
+      hk: { ...HK_DEFAULTS, unitMinor: 100, drawKeepsDealer: false },
+      falseWinDealer: 'asDraw',
+    };
+    expect(replay(play(noKeep, [fw(2)])).dealer).toEqual({ dealer: 1, streak: 0 });
+    const t = replay(play({ ...twCapped, falseWinDealer: 'asDraw' }, [fw(1)]));
+    expect(t.dealer).toEqual({ dealer: 0, streak: 1 });
+  });
+
+  it('dealerPasses：莊家詐糊過莊；閒家詐糊莊家及局數不變', () => {
+    const rules: GameRules = { ...hk, falseWinDealer: 'dealerPasses' };
+    const a = replay(play(rules, [fw(0)]));
+    expect(a.dealer).toEqual({ dealer: 1, streak: 0 });
+    expect(a.passes).toBe(1);
+    expect(a.roundNo).toBe(2);
+    const b = replay(play(rules, [fw(3)]));
+    expect(b.dealer).toEqual({ dealer: 0, streak: 0 });
+    expect(b.roundNo).toBe(1);
+  });
+
+  it('台灣詐胡用當時連莊數計莊家台，並通過 verifyRounds', () => {
+    const game = play(twCapped, [{ kind: 'draw' }, fw(0)]); // 流局連一，莊家詐胡
+    expect(game.rounds[1]?.deltas).toEqual([-1440, 480, 480, 480]);
+    expect(verifyRounds(game)).toBe(true);
+  });
+
+  it('台灣冇上限又冇設 N → 不能記', () => {
+    expect(scoreRound(tw, replay(play(tw, [])), fw(1))).toEqual({
+      ok: false,
+      error: 'falseWinTaiMissing',
+    });
+  });
+});

@@ -3,6 +3,7 @@ import { HK_DEFAULTS } from '../../config/mahjong/hk';
 import { isBalanced, nearestClaimant } from './common';
 import {
   type HkRules,
+  hkFalseWinPayout,
   hkMultiPayout,
   hkMultiplier,
   hkMultiWinEnabled,
@@ -319,5 +320,21 @@ describe('hkPayoutTable', () => {
       discarder: 800,
       othersEach: 400,
     });
+  });
+});
+
+describe('hkFalseWinPayout（詐糊：賠三家，每家當自摸爆棚）', () => {
+  it('五一 半辣上 10 番爆棚：每家 HK$128', () => {
+    expect(deltas(hkFalseWinPayout(rules(), 2))).toEqual([12800, 12800, -38400, 12800]);
+  });
+  it('辣辣上：每家 2^爆棚 × u', () => {
+    expect(deltas(hkFalseWinPayout(rules({ scale: 'full', capFan: 8 }), 0))).toEqual([
+      -76800, 25600, 25600, 25600,
+    ]);
+  });
+  it('不計莊家加番', () => {
+    const r = deltas(hkFalseWinPayout(rules({ dealerBonusFan: 1 }), 1));
+    expect(r).toEqual([12800, -38400, 12800, 12800]);
+    expect(isBalanced(r)).toBe(true);
   });
 });

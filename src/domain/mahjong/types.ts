@@ -9,7 +9,8 @@ export type PayError =
   | 'belowMinFan' // 未達起糊
   | 'invalidSeats' // 出銃者缺少／等於食糊者，或食糊者重複
   | 'multiWinNotAllowed' // 半銃制或未開啟一炮多響
-  | 'notInteger'; // 金額不能以整數最小單位表示
+  | 'notInteger' // 金額不能以整數最小單位表示
+  | 'falseWinTaiMissing'; // 台灣：未設詐胡台數又冇台數上限
 
 export type PayResult = { ok: true; deltas: Deltas } | { ok: false; error: PayError };
 

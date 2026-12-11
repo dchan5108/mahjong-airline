@@ -12,6 +12,8 @@ export interface TwRules {
   perTaiMinor: number;
   /** 0 = 不設上限 */
   capTai: number;
+  /** 詐胡台數 N；未設定時跟上限（上限為 0 則不能記詐胡）。 */
+  falseWinTai?: number;
 }
 
 export interface TwWin {
@@ -48,6 +50,31 @@ export function twPayout(rules: TwRules, win: TwWin): PayResult {
   if (win.discarder === undefined || win.discarder === win.winner)
     return { ok: false, error: 'invalidSeats' };
   transfer(d, win.discarder, win.winner, twPayment(rules, win, win.discarder));
+  return done(d);
+}
+
+/** 詐胡台數 N：已設定的值，否則跟台數上限；兩者皆無 → null（不能記詐胡）。 */
+export function twFalseWinTai(rules: TwRules): number | null {
+  if (rules.falseWinTai !== undefined) return rules.falseWinTai;
+  return rules.capTai > 0 ? rules.capTai : null;
+}
+
+/**
+ * 詐胡（使用者確認，2026-12-11）：詐胡者賠另外三家，每家「底＋N 台」；
+ * 涉及莊家（莊家詐胡或收款者為莊家）加莊家台／連莊台 1+2N，即等同該家自摸 N 台由詐胡者付。
+ */
+export function twFalseWinPayout(
+  rules: TwRules,
+  input: { faulty: Seat; dealer: Seat; streak: number },
+): PayResult {
+  const tai = twFalseWinTai(rules);
+  if (tai === null) return { ok: false, error: 'falseWinTaiMissing' };
+  const d = zeroDeltas();
+  for (const s of [0, 1, 2, 3] as Seat[]) {
+    if (s === input.faulty) continue;
+    const win = { winner: s, tai, selfDraw: true, dealer: input.dealer, streak: input.streak };
+    transfer(d, input.faulty, s, twPayment(rules, win, input.faulty));
+  }
   return done(d);
 }
 

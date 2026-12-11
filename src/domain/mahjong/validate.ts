@@ -1,6 +1,7 @@
 /** 驗證外部（備份）牌局資料。只接受完整、一致的牌局；逐欄重建，避免多餘欄位。 */
 import { MAX_PLAYER_NAME_LENGTH } from '../../config/app';
 import { MAHJONG_CURRENCIES, type MahjongCurrency } from '../../config/mahjong/currency';
+import { FALSE_WIN_DEALER_OPTIONS, type FalseWinDealer } from '../../config/mahjong/falseWin';
 import {
   HK_MAX_DEALER_BONUS_FAN,
   HK_MAX_FAN,
@@ -27,6 +28,20 @@ export function isValidPlayerName(v: unknown): v is string {
 
 export function parseRules(v: unknown): GameRules | null {
   if (!isObj(v)) return null;
+  const falseWinDealer = v.falseWinDealer;
+  if (
+    falseWinDealer !== undefined &&
+    !FALSE_WIN_DEALER_OPTIONS.includes(falseWinDealer as FalseWinDealer)
+  )
+    return null;
+  const base = parseVariantRules(v);
+  if (!base) return null;
+  return falseWinDealer === undefined
+    ? base
+    : { ...base, falseWinDealer: falseWinDealer as FalseWinDealer };
+}
+
+function parseVariantRules(v: Obj): GameRules | null {
   const currency = v.currency as MahjongCurrency;
   if (!MAHJONG_CURRENCIES.includes(currency)) return null;
   if (v.variant === 'hk') {
@@ -61,10 +76,16 @@ export function parseRules(v: unknown): GameRules | null {
     if (!isObj(w)) return null;
     if (!isInt(w.baseMinor, 0, MAX_MINOR) || !isInt(w.perTaiMinor, 1, MAX_MINOR)) return null;
     if (!isInt(w.capTai, 0, TW_MAX_TAI)) return null;
+    if (w.falseWinTai !== undefined && !isInt(w.falseWinTai, 0, TW_MAX_TAI)) return null;
     return {
       variant: 'tw',
       currency,
-      tw: { baseMinor: w.baseMinor, perTaiMinor: w.perTaiMinor, capTai: w.capTai },
+      tw: {
+        baseMinor: w.baseMinor,
+        perTaiMinor: w.perTaiMinor,
+        capTai: w.capTai,
+        ...(w.falseWinTai !== undefined ? { falseWinTai: w.falseWinTai } : {}),
+      },
     };
   }
   return null;
@@ -82,6 +103,10 @@ function parseRound(v: unknown): Round | null {
   const deltas = parseDeltas(v.deltas);
   if (!deltas) return null;
   if (v.kind === 'draw') return { kind: 'draw', deltas: [...deltas] };
+  if (v.kind === 'falseWin') {
+    if (!isSeat(v.seat)) return null;
+    return { kind: 'falseWin', seat: v.seat, deltas: [...deltas] };
+  }
   if (v.kind === 'swap') {
     if (!isSeat(v.a) || !isSeat(v.b)) return null;
     return { kind: 'swap', a: v.a, b: v.b, deltas: [...deltas] };

@@ -81,6 +81,16 @@ export function hkPayout(rules: HkRules, win: HkWin): PayResult {
 }
 
 /**
+ * 詐糊（使用者確認，2026-12-11）：詐糊者賠另外三家，每家當自摸爆棚（S at capFan，不計莊家加番）。
+ */
+export function hkFalseWinPayout(rules: HkRules, faulty: Seat): PayResult {
+  const S = rules.unitMinor * hkMultiplier(rules.capFan, rules.scale);
+  const d = zeroDeltas();
+  for (const s of [0, 1, 2, 3] as Seat[]) if (s !== faulty) transfer(d, faulty, s, S);
+  return done(d);
+}
+
+/**
  * 一炮多響（Q8、Q9）：只限全銃制；出銃者按每位食糊者的計費番數分別付全數（2S），
  * 食糊者之間不互相支付；莊家加番只加給莊家本人。
  */

@@ -250,4 +250,55 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await page.getByText('更改').click();
   await page.getByRole('button', { name: '台灣麻將' }).click();
   await expect(page.getByRole('button', { name: '台數表' })).toBeVisible();
+  // 台灣詐胡：冇台數上限 → 要自己設定台數
+  await page.getByText('自訂玩法').click();
+  await expect(page.getByText(/未設定：冇台數上限/)).toBeVisible();
+  await page.getByRole('button', { name: '詐胡台數加一' }).click();
+  await expect(page.getByText(/未設定：冇台數上限/)).toBeHidden();
+});
+
+test('擲骰定莊、牌桌擲骰、香港詐糊（賠三家爆棚）及撤銷', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  await skipCheckIn(page);
+  await page.getByRole('link', { name: '牌局' }).click();
+
+  // 開局擲骰：顯示三粒骰同總數，並揀好一位莊家
+  await page.getByRole('button', { name: '擲骰定莊' }).click();
+  await expect(page.getByRole('img', { name: /^骰：/ })).toBeVisible();
+  await expect(page.getByText(/由東位數起 → [ABCD] 做莊/)).toBeVisible();
+  await expect(page.locator('[aria-label^="起始莊家"][aria-pressed="true"]')).toHaveCount(1);
+  await page.getByRole('button', { name: '開始牌局' }).click();
+
+  // 牌桌擲骰：由莊家數起，只顯示結果
+  await page.getByRole('button', { name: '擲骰' }).click();
+  const dice = page.getByRole('dialog', { name: '擲骰' });
+  await expect(dice).toContainText('由莊家數起');
+  await dice.getByRole('button', { name: '關閉' }).click();
+
+  // 詐糊：五一、半辣上、10 番爆棚 → C 賠每家 HK$128
+  await page.getByRole('button', { name: '詐糊' }).click();
+  const sheet = page.getByRole('dialog', { name: '詐糊' });
+  await sheet.getByRole('button', { name: 'C', exact: true }).click();
+  await expect(sheet).toContainText('−HK$384');
+  await expect(sheet).toContainText('+HK$128');
+  await sheet.getByRole('button', { name: '確認詐糊' }).click();
+  await expect(page.getByRole('button', { name: /^[東南西北] C.* −384$/ })).toBeVisible();
+  // 預設「莊不變」：局數不變
+  await expect(page.getByText('第 1 局')).toBeVisible();
+  await page.getByRole('button', { name: '本場紀錄' }).click();
+  await expect(page.getByRole('dialog', { name: '本場紀錄' })).toContainText('C 詐糊');
+  await page.getByRole('dialog').getByRole('button', { name: '關閉' }).click();
+
+  // 撤銷還原
+  await page.getByRole('button', { name: '撤銷上一局' }).click();
+  await expect(page.getByRole('button', { name: /^[東南西北] C.* 0$/ })).toBeVisible();
+
+  // 牌桌加咗掣之後 375／430px 仍然無橫向捲動
+  for (const width of [375, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, `#/game @ ${width}px`).toBeLessThanOrEqual(0);
+  }
 });

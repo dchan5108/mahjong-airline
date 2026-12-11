@@ -83,6 +83,9 @@ IndexedDB → hooks.useLiveQuery → feature 頁面 → domain/calc 計算 → �
 撤銷上一局 = 刪除最後一局。`repo.addRound` 在 transaction 內按最新狀態重新計算並檢查加總為 0。
 換位（`kind: 'swap'`，收付全 0、不計局）：交換兩個座位上的玩家（`GameState.playerAt`）。rounds 的收付按座位，
 累計按玩家，故輸贏跟人；莊家位、圈風、局數不變；如涉及莊家位，連莊歸 0。`Game.me` 為玩家索引。
+詐糊（`kind: 'falseWin'`，`seat` = 詐糊者）：收付由 `hkFalseWinPayout`／`twFalseWinPayout` 計，莊家及局數按 `GameRules.falseWinDealer`
+（`config/mahjong/falseWin.ts`）。新欄位（`falseWinDealer`、`TwRules.falseWinTai`）均為選填，舊牌局按預設重播結果不變，
+索引無變，所以**唔需要新 Dexie version**；備份格式不變（v2，選填欄位）。擲骰（`domain/mahjong/dice.ts`）只顯示，唔儲存。
 寫入飛行紀錄（Q7）：`repo.writeGameToLedger` 只接受已結束牌局（或同時結束），以 `source.gameId` 防止同一局寫兩次；
 HKD 用淨輸贏，非 HKD 由使用者輸入港幣金額（不做匯率）。「已寫入」由紀錄推算，不另存於 game。
 修改該紀錄會保留 `source`；刪除後可再寫入。備份格式不變（`source` 為選填欄位），還原時拒絕同一局重複寫入。

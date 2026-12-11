@@ -5,10 +5,10 @@ import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
 import { type Game, type GameState, type RoundInput, scoreRound } from '../../domain/mahjong/game';
 import { hkMultiWinEnabled } from '../../domain/mahjong/hk';
-import { formatMinor } from '../../domain/mahjong/money';
 import { SEATS, type Seat } from '../../domain/mahjong/types';
 import { Stepper } from './controls';
 import { HelperSheet } from './HelperSheet';
+import { DeltaPreview } from './Sheet';
 import { useSheet } from './useSheet';
 
 const g = t.game;
@@ -202,19 +202,11 @@ export function WinSheet({
             ))}
           </fieldset>
         )}
-        <dl className="sheet-preview">
-          {SEATS.map((seat) => {
-            const d = result?.ok ? result.round.deltas[seat] : 0;
-            return (
-              <div key={seat}>
-                <dt>{name(seat)}</dt>
-                <dd className={d > 0 ? 'win' : d < 0 ? 'loss' : 'muted'}>
-                  {result?.ok ? formatMinor(d, rules.currency, { signed: true }) : '—'}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
+        <DeltaPreview
+          name={name}
+          deltas={result?.ok ? result.round.deltas : null}
+          currency={rules.currency}
+        />
         <p className={result?.ok || !input ? 'muted game-detail' : 'error'} aria-live="polite">
           {message}
         </p>
