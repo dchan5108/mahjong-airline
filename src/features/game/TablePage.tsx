@@ -1,12 +1,5 @@
 import { useState } from 'react';
-import {
-  CalcIcon,
-  LogIcon,
-  PlusIcon,
-  SettleIcon,
-  SwapIcon,
-  UndoIcon,
-} from '../../components/icons';
+import { LogIcon, PlusIcon, SettleIcon, SwapIcon, UndoIcon } from '../../components/icons';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
 import {
@@ -23,9 +16,10 @@ import {
 import { formatMinor } from '../../domain/mahjong/money';
 import type { Seat } from '../../domain/mahjong/types';
 import { href } from '../../route';
+import { ToolButton, useGameTools } from './GameTools';
 import { type KeepChoice, NewGameSheet } from './NewGameSheet';
-import { QuickCalcSheet } from './QuickCalcSheet';
 import { draftFromRules } from './rulesDraft';
+import { SheetHead } from './Sheet';
 import { SwapSheet } from './SwapSheet';
 import { rulesSummary, windName } from './summary';
 import { useSheet } from './useSheet';
@@ -91,9 +85,9 @@ function SeatCard({
 export function Table({ game, onNewGame }: { game: Game; onNewGame: (keep: KeepChoice) => void }) {
   const [winner, setWinner] = useState<Seat | null>(null);
   const [swapping, setSwapping] = useState(false);
-  const [quick, setQuick] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [newGame, setNewGame] = useState(false);
+  const tools = useGameTools(draftFromRules(game.rules));
   const state = replay(game);
   const steps = replaySteps(game);
   const layout = tableLayout(game.me === undefined ? undefined : seatOf(state, game.me));
@@ -179,19 +173,11 @@ export function Table({ game, onNewGame }: { game: Game; onNewGame: (keep: KeepC
         <div className="felt-bottom">{card(layout.bottom)}</div>
       </div>
 
-      <nav className="table-dock" aria-label={g.title}>
-        <button type="button" className="table-chip" onClick={() => setShowLog(true)}>
-          <LogIcon />
-          {tb.log}
-        </button>
-        <button type="button" className="table-chip" onClick={() => setQuick(true)}>
-          <CalcIcon />
-          {g.quick}
-        </button>
-        <a className="table-chip" href={href('game/settle')}>
-          <SettleIcon />
-          {tb.settle}
-        </a>
+      <nav className="tool-row" aria-label={g.tools}>
+        <ToolButton icon={<LogIcon />} label={tb.log} onClick={() => setShowLog(true)} />
+        {tools.buttons.quick}
+        {tools.buttons.reference}
+        <ToolButton icon={<SettleIcon />} label={tb.settle} href={href('game/settle')} />
       </nav>
 
       {showLog && (
@@ -202,9 +188,7 @@ export function Table({ game, onNewGame }: { game: Game; onNewGame: (keep: KeepC
         />
       )}
       {newGame && <NewGameSheet onConfirm={onNewGame} onClose={() => setNewGame(false)} />}
-      {quick && (
-        <QuickCalcSheet initial={draftFromRules(game.rules)} onClose={() => setQuick(false)} />
-      )}
+      {tools.sheet}
       {swapping && <SwapSheet game={game} state={state} onClose={() => setSwapping(false)} />}
       {winner !== null && (
         <WinSheet game={game} state={state} winner={winner} onClose={() => setWinner(null)} />
@@ -227,12 +211,7 @@ function LogSheet({
   return (
     <dialog ref={sheet.ref} className="sheet" aria-label={tb.log} onClose={sheet.onClose}>
       <div className="sheet-body">
-        <div className="sheet-head">
-          <h2 className="sheet-title">{tb.log}</h2>
-          <button type="button" className="link" onClick={() => sheet.close()}>
-            {g.close}
-          </button>
-        </div>
+        <SheetHead title={tb.log} onClose={sheet.close} />
         <p className="muted">{summary}</p>
         {log.length ? (
           <ol className="list game-log">

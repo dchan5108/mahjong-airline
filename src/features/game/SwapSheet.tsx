@@ -6,6 +6,7 @@ import type { Game, GameState, Players } from '../../domain/mahjong/game';
 import { seatWind } from '../../domain/mahjong/game';
 import { SEATS, type Seat } from '../../domain/mahjong/types';
 import { isValidPlayerName } from '../../domain/mahjong/validate';
+import { SheetHead } from './Sheet';
 import { windName } from './summary';
 import { useSheet } from './useSheet';
 
@@ -49,12 +50,7 @@ export function SwapSheet({
   return (
     <dialog ref={sheet.ref} className="sheet" aria-label={sw.title} onClose={sheet.onClose}>
       <div className="sheet-body">
-        <div className="sheet-head">
-          <h2 className="sheet-title">{sw.title}</h2>
-          <button type="button" className="link" onClick={() => sheet.close()}>
-            {t.game.close}
-          </button>
-        </div>
+        <SheetHead title={sw.title} onClose={sheet.close} />
 
         <fieldset className="game-fieldset sheet-group">
           <legend className="stepper-label">{sw.pick}</legend>

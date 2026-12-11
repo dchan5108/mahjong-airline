@@ -11,6 +11,7 @@ import {
 } from '../../domain/mahjong/helper';
 import { Segmented, Stepper } from './controls';
 import type { Variant } from './rulesDraft';
+import { SheetHead } from './Sheet';
 import { TileRow } from './TileRow';
 import { useSheet } from './useSheet';
 
@@ -57,14 +58,10 @@ export function HelperSheet({
   return (
     <dialog ref={sheet.ref} className="sheet" aria-label={h.title[variant]} onClose={sheet.onClose}>
       <div className="sheet-body">
-        <div className="sheet-head">
-          <h2 className="sheet-title">
-            {mode === 'calc' ? h.title[variant] : h.reference[variant]}
-          </h2>
-          <button type="button" className="link" onClick={() => sheet.close()}>
-            {t.game.close}
-          </button>
-        </div>
+        <SheetHead
+          title={mode === 'calc' ? h.title[variant] : h.reference[variant]}
+          onClose={sheet.close}
+        />
         <Segmented
           label={h.title[variant]}
           value={mode}

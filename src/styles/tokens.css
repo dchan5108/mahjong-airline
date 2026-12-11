@@ -31,6 +31,7 @@
     -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans HK", "Helvetica Neue", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
+  --text-xxs: 0.625rem; /* 只用於牌型圖細牌 */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;

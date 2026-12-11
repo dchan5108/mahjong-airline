@@ -10,6 +10,7 @@ import { PointsInput, Segmented, Stepper } from './controls';
 import { HelperSheet } from './HelperSheet';
 import { PayoutTable, RulesPanel } from './RulesForm';
 import { draftToRules, type RulesDraft, type Variant } from './rulesDraft';
+import { SheetHead } from './Sheet';
 import { useSheet } from './useSheet';
 
 type Mode = 'discard' | 'self';
@@ -91,12 +92,7 @@ export function QuickCalcSheet({ initial, onClose }: { initial: RulesDraft; onCl
   return (
     <dialog ref={sheet.ref} className="sheet" aria-label={g.quick} onClose={sheet.onClose}>
       <div className="sheet-body">
-        <div className="sheet-head">
-          <h2 className="sheet-title">{g.quick}</h2>
-          <button type="button" className="link" onClick={() => sheet.close()}>
-            {g.close}
-          </button>
-        </div>
+        <SheetHead title={g.quick} onClose={sheet.close} />
 
         <RulesPanel draft={draft} onChange={setDraft} />
 

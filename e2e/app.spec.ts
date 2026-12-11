@@ -223,9 +223,18 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await expect(page.getByText('我本場 HK$0')).toBeVisible();
   await page.getByRole('button', { name: '寫入飛行紀錄並結束牌局' }).click();
   await expect(page.getByRole('button', { name: '開始牌局' })).toBeVisible();
-  const history = page.getByRole('region', { name: '過往牌局' });
+  await page.getByRole('button', { name: '過往牌局' }).click();
+  const history = page.getByRole('dialog', { name: '過往牌局' });
   await expect(history).toContainText('已寫入飛行紀錄 ✓');
   await expect(history).toContainText('Ben +16');
+  await history.getByRole('button', { name: '關閉' }).click();
+
+  // 番數表／台數表一撳直達參考表（含牌型圖），跟隨目前揀選的玩法
+  await page.getByRole('button', { name: '番數表' }).click();
+  await expect(
+    page.getByRole('dialog', { name: '計番' }).getByRole('img', { name: '清一色例子' }),
+  ).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: '關閉' }).click();
 
   // 牌桌「開新牌局」：沿用玩家及玩法 → 直接開新一局；唔沿用玩家 → 回到開局（預設 A–D）
   await page.getByRole('button', { name: '開始牌局' }).click();
@@ -236,4 +245,9 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await page.getByRole('dialog').getByRole('button', { name: '沿用現有玩家' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '開新牌局' }).click();
   await expect(page.getByRole('button', { name: '開始牌局' })).toBeVisible();
+
+  // 未開局：揀台灣麻將 → 工具列變「台數表」
+  await page.getByText('更改').click();
+  await page.getByRole('button', { name: '台灣麻將' }).click();
+  await expect(page.getByRole('button', { name: '台數表' })).toBeVisible();
 });

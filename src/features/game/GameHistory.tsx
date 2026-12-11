@@ -46,24 +46,17 @@ function HistoryRow({ game, written }: { game: Game; written: boolean }) {
 }
 
 /** 過往牌局：日期、玩家、玩法、最終淨輸贏、是否已寫入飛行紀錄。不設搜尋或篩選。 */
-export function GameHistory() {
+export function GameHistoryList() {
   const games = useFinishedGames();
   const written = useLedgerGameIds();
   if (!games || !written) return null;
-  return (
-    <section aria-labelledby="game-history">
-      <h2 id="game-history" className="section-title">
-        {h.title}
-      </h2>
-      {games.length ? (
-        <ul className="list card history-list">
-          {games.map((game) => (
-            <HistoryRow key={game.id} game={game} written={written.has(game.id)} />
-          ))}
-        </ul>
-      ) : (
-        <p className="muted">{h.empty}</p>
-      )}
-    </section>
+  return games.length ? (
+    <ul className="list card history-list">
+      {games.map((game) => (
+        <HistoryRow key={game.id} game={game} written={written.has(game.id)} />
+      ))}
+    </ul>
+  ) : (
+    <p className="muted">{h.empty}</p>
   );
 }

@@ -249,6 +249,7 @@ export const t = {
     },
     rulesInvalid: '規則未完成',
     close: '關閉',
+    tools: '牌局工具',
     winds: ['東', '南', '西', '北'],
     circle: (wind: string) => `${wind}圈`,
     multiWin: {
