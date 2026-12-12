@@ -4,13 +4,16 @@
   box-sizing: border-box;
 }
 
+/* 根底色（html、body）用深綠：iOS 主畫面 app 狀態列嘅模糊層按根底色取色，
+   用象牙白會令頂欄上半變灰白。頁面內容底色由 .app 負責。 */
 html {
   -webkit-text-size-adjust: 100%;
+  background: var(--color-felt);
 }
 
 body {
   margin: 0;
-  background: var(--bg-page);
+  background: var(--color-felt);
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: var(--text-md);
@@ -24,9 +27,9 @@ select {
   color: inherit;
 }
 
-/* 主畫面 app 狀態列（black-translucent：畫面伸到最頂、狀態列字固定白色）：
-   頁頂安全區鋪一條深綠底，白字喺淺色頁都睇得清。Safari 無安全區，高度為 0。 */
-body::before {
+/* 主畫面 app 狀態列係 black-translucent（畫面伸到最頂、狀態列字固定白色）。
+   一般頁由深綠頂欄墊住；登機頁冇頂欄，喺頁頂安全區鋪深綠。Safari 無安全區，高度為 0。 */
+.app-plain::before {
   content: "";
   position: fixed;
   inset: 0 0 auto;
@@ -36,18 +39,13 @@ body::before {
   pointer-events: none;
 }
 
-/* 牌桌頁本身已係絨布，唔使另外鋪 */
-body:has(.game-table-page)::before {
-  background: transparent;
-}
-
-/* Layout */
 .app-plain {
   padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-5));
 }
 
 .app {
   min-height: 100dvh;
+  background: var(--bg-page);
   padding: calc(env(safe-area-inset-top) + var(--space-4))
     calc(env(safe-area-inset-right) + var(--space-4))
     calc(env(safe-area-inset-bottom) + var(--nav-height) + var(--space-5))
@@ -870,13 +868,6 @@ body:has(.game-table-page)::before {
   .home-page .home-loss-line {
     display: none;
   }
-}
-
-/* 牌桌頁：網頁底色都用深綠。iOS 狀態列及頂部模糊過渡取網頁底色，
-   唔改嘅話主畫面 app 頂部會見到象牙白漸變落綠色。 */
-html:has(.game-table-page),
-body:has(.game-table-page) {
-  background: var(--felt-dark);
 }
 
 /* 四方位記分：整頁絨布（只限牌桌頁），牌卡模擬麻雀牌厚度 */
