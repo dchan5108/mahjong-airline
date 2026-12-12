@@ -8,7 +8,7 @@ import {
   HK_STAKES,
   type HkStakeId,
 } from '../../config/mahjong/hk';
-import { TW_MAX_TAI } from '../../config/mahjong/tw';
+import { TW_MAX_FAN } from '../../config/mahjong/tw';
 import type { Game, GameRules, Players, Round } from './game';
 import { verifyRounds } from './game';
 import type { Deltas, Seat } from './types';
@@ -75,8 +75,8 @@ function parseVariantRules(v: Obj): GameRules | null {
     const w = v.tw;
     if (!isObj(w)) return null;
     if (!isInt(w.baseMinor, 0, MAX_MINOR) || !isInt(w.perTaiMinor, 1, MAX_MINOR)) return null;
-    if (!isInt(w.capTai, 0, TW_MAX_TAI)) return null;
-    if (w.falseWinTai !== undefined && !isInt(w.falseWinTai, 0, TW_MAX_TAI)) return null;
+    if (!isInt(w.capTai, 0, TW_MAX_FAN)) return null;
+    if (w.falseWinTai !== undefined && !isInt(w.falseWinTai, 0, TW_MAX_FAN)) return null;
     return {
       variant: 'tw',
       currency,
@@ -112,7 +112,7 @@ function parseRound(v: unknown): Round | null {
     return { kind: 'swap', a: v.a, b: v.b, deltas: [...deltas] };
   }
   if (v.kind === 'win') {
-    if (!isSeat(v.winner) || !isBool(v.selfDraw) || !isInt(v.points, 0, TW_MAX_TAI)) return null;
+    if (!isSeat(v.winner) || !isBool(v.selfDraw) || !isInt(v.points, 0, TW_MAX_FAN)) return null;
     if (!v.selfDraw && !isSeat(v.discarder)) return null;
     return {
       kind: 'win',
@@ -127,7 +127,7 @@ function parseRound(v: unknown): Round | null {
     if (!isSeat(v.discarder) || !Array.isArray(v.winners)) return null;
     const winners: { seat: Seat; points: number }[] = [];
     for (const w of v.winners) {
-      if (!isObj(w) || !isSeat(w.seat) || !isInt(w.points, 0, TW_MAX_TAI)) return null;
+      if (!isObj(w) || !isSeat(w.seat) || !isInt(w.points, 0, TW_MAX_FAN)) return null;
       winners.push({ seat: w.seat, points: w.points });
     }
     return { kind: 'multiWin', discarder: v.discarder, winners, deltas: [...deltas] };

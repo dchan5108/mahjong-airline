@@ -25,7 +25,7 @@ export type GameRules = (
   falseWinDealer?: FalseWinDealer;
 };
 
-/** points = 番（香港）或台（台灣）。 */
+/** points = 番數（香港／台灣）。 */
 export type RoundInput =
   | { kind: 'win'; winner: Seat; selfDraw: boolean; discarder?: Seat; points: number }
   | { kind: 'multiWin'; discarder: Seat; winners: { seat: Seat; points: number }[] }

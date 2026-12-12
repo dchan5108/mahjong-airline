@@ -40,7 +40,7 @@ export interface RulesDraft {
   twCap: number;
   /** 詐糊後莊家點計（開局選項）。 */
   falseWinDealer: FalseWinDealer;
-  /** 台灣詐胡台數；null = 跟台數上限（唔儲存）。 */
+  /** 台灣詐胡番數；null = 用預設（30 番，有上限就跟上限；唔儲存）。 */
   twFalseWinTai: number | null;
 }
 
@@ -65,7 +65,7 @@ export const DEFAULT_DRAFT: RulesDraft = {
   twFalseWinTai: null,
 };
 
-/** 預設玩法（撳一下套用）：香港 = 注碼 × 半辣／辣辣（全銃、預設起糊及爆棚）；台灣 = 底／台。 */
+/** 預設玩法（撳一下套用）：香港 = 注碼 × 半辣／辣辣（全銃、預設起糊及爆棚）；台灣 = 底／番。 */
 export type RulesPreset =
   | { variant: 'hk'; stake: HkStakeId; scale: HkScale }
   | { variant: 'tw'; base: number; perTai: number };
@@ -145,7 +145,7 @@ export function draftToRules(d: RulesDraft): GameRules | null {
   const baseMinor = parseToMinor(d.twBase, d.currency);
   const perTaiMinor = parseToMinor(d.twPerTai, d.currency);
   if (baseMinor === null || perTaiMinor === null || perTaiMinor === 0) return null;
-  // 詐胡台數唔可以超過台數上限（計費時亦會封頂）。
+  // 詐胡番數唔可以超過番數上限（計費時亦會封頂）。
   const falseWinTai =
     d.twFalseWinTai === null
       ? null

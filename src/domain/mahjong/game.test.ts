@@ -120,12 +120,12 @@ describe('replay (香港)', () => {
 });
 
 describe('replay (台灣)', () => {
-  it('applies dealer 台 with the current streak', () => {
+  it('applies dealer 番 with the current streak', () => {
     const game = play(tw, [
-      { kind: 'win', winner: 0, selfDraw: false, discarder: 1, points: 2 }, // 莊胡 N=0：+1 台
-      { kind: 'win', winner: 0, selfDraw: false, discarder: 2, points: 2 }, // 連一 N=1：+3 台
+      { kind: 'win', winner: 0, selfDraw: false, discarder: 1, points: 2 }, // 莊胡 N=0：+1 番
+      { kind: 'win', winner: 0, selfDraw: false, discarder: 2, points: 2 }, // 連一 N=1：+3 番
       { kind: 'draw' }, // 流局連莊 N=2
-      { kind: 'win', winner: 3, selfDraw: false, discarder: 0, points: 0 }, // 莊放槍 N=3：+7 台
+      { kind: 'win', winner: 3, selfDraw: false, discarder: 0, points: 0 }, // 莊放槍 N=3：+7 番
     ]);
     const [r1, r2, , r4] = game.rounds as Round[];
     expect(r1?.deltas).toEqual([160, -160, 0, 0]);
@@ -265,17 +265,16 @@ describe('詐糊：莊家點計（開局選項）', () => {
     expect(b.roundNo).toBe(1);
   });
 
-  it('台灣詐胡用當時連莊數計莊家台，並通過 verifyRounds', () => {
+  it('台灣詐胡用當時連莊數計莊家番，並通過 verifyRounds', () => {
     const game = play(twCapped, [{ kind: 'draw' }, fw(0)]); // 流局連一，莊家詐胡
     expect(game.rounds[1]?.deltas).toEqual([-1440, 480, 480, 480]);
     expect(verifyRounds(game)).toBe(true);
   });
 
-  it('台灣冇上限又冇設 N → 不能記', () => {
-    expect(scoreRound(tw, replay(play(tw, [])), fw(1))).toEqual({
-      ok: false,
-      error: 'falseWinTaiMissing',
-    });
+  it('台灣冇上限又冇設 N → 預設 30 番', () => {
+    // 賠莊家 30+1 番 → 100 + 620；賠閒家 30 番 → 100 + 600
+    const result = scoreRound(tw, replay(play(tw, [])), fw(1));
+    expect(result.ok && result.round.deltas).toEqual([720, -2120, 700, 700]);
   });
 });
 

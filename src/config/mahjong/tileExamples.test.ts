@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { t } from '../../content/zh-HK';
 import { HK_FAN_ITEMS } from './hkFan';
 import { HK_TILE_EXAMPLES, TW_TILE_EXAMPLES } from './tileExamples';
-import { TW_TAI_ITEMS } from './twTai';
+import { TW_FAN_ITEMS } from './twFan';
 
 /** 展開記法 → 每隻牌（例 m123 → m1 m2 m3；EEE → E E E）。 */
 function tiles(example: string): string[] {
@@ -15,7 +15,7 @@ function tiles(example: string): string[] {
 describe('tile examples', () => {
   for (const [name, examples, items, size] of [
     ['香港', HK_TILE_EXAMPLES, HK_FAN_ITEMS, 14],
-    ['台灣', TW_TILE_EXAMPLES, TW_TAI_ITEMS, 17],
+    ['台灣', TW_TILE_EXAMPLES, TW_FAN_ITEMS, 17],
   ] as const) {
     it(`${name}: valid notation, ${size} tiles (+1 per kong), at most 4 of each, known items`, () => {
       const ids = new Set<string>(items.map((i) => i.id));
@@ -46,7 +46,7 @@ it('十八羅漢：四組槓 + 一對', () => {
   ]);
 });
 
-it('每個番種／台種都有註解', () => {
+it('每個番種都有註解', () => {
   for (const item of HK_FAN_ITEMS) expect(t.game.helper.notes.hk[item.id], item.id).toBeTruthy();
-  for (const item of TW_TAI_ITEMS) expect(t.game.helper.notes.tw[item.id], item.id).toBeTruthy();
+  for (const item of TW_FAN_ITEMS) expect(t.game.helper.notes.tw[item.id], item.id).toBeTruthy();
 });

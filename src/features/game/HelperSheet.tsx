@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { HK_FAN_GROUPS, HK_FAN_ITEMS } from '../../config/mahjong/hkFan';
 import { HK_TILE_EXAMPLES, TW_TILE_EXAMPLES } from '../../config/mahjong/tileExamples';
-import { TW_TAI_GROUPS, TW_TAI_ITEMS } from '../../config/mahjong/twTai';
+import { TW_FAN_GROUPS, TW_FAN_ITEMS } from '../../config/mahjong/twFan';
 import { t } from '../../content/zh-HK';
 import type { GameRules } from '../../domain/mahjong/game';
 import {
@@ -29,11 +29,11 @@ const DATA: Record<
   }
 > = {
   hk: { groups: HK_FAN_GROUPS, items: HK_FAN_ITEMS, examples: HK_TILE_EXAMPLES },
-  tw: { groups: TW_TAI_GROUPS, items: TW_TAI_ITEMS, examples: TW_TILE_EXAMPLES },
+  tw: { groups: TW_FAN_GROUPS, items: TW_FAN_ITEMS, examples: TW_TILE_EXAMPLES },
 };
 
 /**
- * 計番／計台助手；「參考表」為同一份資料的唯讀模式；「賠付表」按傳入規則列出每番／台收付。
+ * 計番助手（香港／台灣）；「參考表」為同一份資料的唯讀模式；「賠付表」按傳入規則列出每番收付。
  * onApply：帶入合計（食糊表格、快速計數）。rules：目前牌局或開局揀緊的規則（無效時唔顯示賠付表）。
  */
 export function HelperSheet({
@@ -55,26 +55,20 @@ export function HelperSheet({
   const names: Record<string, string> = h.names[variant];
   const notes = h.notes[variant];
   const groupNames: Record<string, string> = h.groups[variant];
-  const unit = t.game.unit[variant];
+  const unit = t.game.unit;
   const total = helperTotal(items, selection);
   const blocked = blockedItems(items, selection);
   const set = (id: string, count: number) => setSelection({ ...selection, [id]: count });
 
   return (
-    <dialog ref={sheet.ref} className="sheet" aria-label={h.title[variant]} onClose={sheet.onClose}>
+    <dialog ref={sheet.ref} className="sheet" aria-label={h.title} onClose={sheet.onClose}>
       <div className="sheet-body">
         <SheetHead
-          title={
-            mode === 'calc'
-              ? h.title[variant]
-              : mode === 'pay'
-                ? t.game.table.title
-                : h.reference[variant]
-          }
+          title={mode === 'calc' ? h.title : mode === 'pay' ? t.game.table.title : h.reference}
           onClose={sheet.close}
         />
         <Segmented
-          label={h.title[variant]}
+          label={h.title}
           value={mode}
           options={[
             { value: 'calc', label: h.modeCalc },

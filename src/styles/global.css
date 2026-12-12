@@ -1483,7 +1483,7 @@ select {
   margin-bottom: var(--space-2);
 }
 
-/* 食糊表格：番／台數格（一行四個）、出銃者按座位排（中間自摸） */
+/* 食糊表格：番數格（一行四個）、出銃者按座位排（中間自摸） */
 .win-legend {
   margin-bottom: var(--space-1);
 }
@@ -1495,6 +1495,14 @@ select {
   gap: var(--space-1);
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.points-input {
+  width: 100%;
+  min-height: var(--touch-min);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .pick-table {
@@ -1636,7 +1644,7 @@ div.pick-seat {
   font-weight: 700;
 }
 
-/* 計番／計台助手及參考表 */
+/* 計番助手及參考表 */
 .helper-group {
   display: grid;
   gap: var(--space-1);

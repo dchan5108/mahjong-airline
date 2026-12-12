@@ -1,13 +1,13 @@
 /**
- * 計番／計台助手：按勾選合計番（台）數，並找出因互斥而不可選的項目。
- * 番種資料在 config/mahjong/hkFan.ts、twTai.ts；只收錄 docs/phase0/v1-design.md §3.3、§3.4 已核實的內容。
+ * 計番助手：按勾選合計番數，並找出因互斥而不可選的項目。
+ * 番種資料在 config/mahjong/hkFan.ts、twFan.ts；只收錄 docs/phase0/v1-design.md §3.3、§3.4 已核實的內容。
  */
 
 export interface HelperItem {
   id: string;
   points: number;
   group: string;
-  /** 可重複計算的上限（例如三元牌每副 1 台）；未設定 = 1。 */
+  /** 可重複計算的上限（例如三元牌每副 1 番）；未設定 = 1。 */
   max?: number;
   /** 互斥：揀咗其中一個，另一個不可選（雙向）。 */
   excludes?: readonly string[];

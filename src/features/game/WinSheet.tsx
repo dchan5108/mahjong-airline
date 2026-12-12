@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { HK_MAX_FAN } from '../../config/mahjong/hk';
 import { SEAT_ANIMALS } from '../../config/mahjong/seats';
-import { TW_PICK_MAX_TAI } from '../../config/mahjong/tw';
+import { TW_MAX_FAN } from '../../config/mahjong/tw';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
 import {
@@ -15,7 +15,7 @@ import {
 } from '../../domain/mahjong/game';
 import { hkMultiWinEnabled } from '../../domain/mahjong/hk';
 import { SEATS, type Seat } from '../../domain/mahjong/types';
-import { PointsGrid, range, Stepper } from './controls';
+import { PointsGrid, PointsInput, range, Stepper } from './controls';
 import { HelperSheet } from './HelperSheet';
 import { DeltaPreview } from './Sheet';
 import { windName } from './summary';
@@ -23,7 +23,7 @@ import { useSheet } from './useSheet';
 
 const g = t.game;
 
-/** 點食糊玩家後的 bottom sheet：番／台數格、出銃者（按座位排，中間自摸）→ 預覽 → 確認。 */
+/** 點食糊玩家後的 bottom sheet：番數格、出銃者（按座位排，中間自摸）→ 預覽 → 確認。 */
 export function WinSheet({
   game,
   state,
@@ -40,11 +40,8 @@ export function WinSheet({
   const name = (seat: Seat) => game.players[state.playerAt[seat]];
   const variant = rules.variant;
   const minPoints = variant === 'hk' ? rules.hk.minFan : 0;
-
-  const pointList =
-    variant === 'hk'
-      ? range(minPoints, rules.hk.capFan)
-      : range(0, rules.tw.capTai || TW_PICK_MAX_TAI);
+  /** 香港：爆棚番數；台灣：番數上限（冇上限就用輸入上限）。 */
+  const maxPoints = variant === 'hk' ? rules.hk.capFan : rules.tw.capTai || TW_MAX_FAN;
 
   /** 出銃者座位，或 'self' = 自摸。 */
   const [who, setWho] = useState<Seat | 'self' | null>(null);
@@ -104,8 +101,6 @@ export function WinSheet({
         : [...xs, { seat, points: minPoints }],
     );
 
-  const lastPoint = pointList[pointList.length - 1];
-
   return (
     <dialog
       ref={sheet.ref}
@@ -133,17 +128,21 @@ export function WinSheet({
         </div>
         <fieldset className="game-fieldset">
           <legend className="stepper-label win-legend">
-            {g.unit[variant]}{' '}
+            {g.unit}{' '}
             <button type="button" className="link" onClick={() => setHelper(true)}>
-              {g.helper.open[variant]}
+              {g.helper.open}
             </button>
           </legend>
-          <PointsGrid
-            points={pointList}
-            value={points}
-            onChange={setPoints}
-            capPlus={variant === 'hk'}
-          />
+          {variant === 'hk' ? (
+            <PointsGrid
+              points={range(minPoints, maxPoints)}
+              value={points}
+              onChange={setPoints}
+              capPlus
+            />
+          ) : (
+            <PointsInput label={g.unit} value={points} max={maxPoints} onChange={setPoints} />
+          )}
         </fieldset>
         <fieldset className="game-fieldset">
           <legend className="stepper-label win-legend">{g.sheet.discarder[variant]}</legend>
@@ -204,7 +203,7 @@ export function WinSheet({
             {extras.map((x) => (
               <Stepper
                 key={x.seat}
-                label={`${name(x.seat)} ${g.unit.hk}`}
+                label={`${name(x.seat)} ${g.unit}`}
                 value={x.points}
                 min={0}
                 max={HK_MAX_FAN}
@@ -244,7 +243,7 @@ export function WinSheet({
           variant={variant}
           rules={rules}
           // 超過爆棚／列表上限按最後一格計；低於起糊照帶入，由確認時提示。
-          onApply={(n) => setPoints(Math.min(n, lastPoint ?? n))}
+          onApply={(n) => setPoints(Math.min(n, maxPoints))}
           onClose={() => setHelper(false)}
         />
       )}

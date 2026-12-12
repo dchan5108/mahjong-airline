@@ -3,7 +3,6 @@ import { FALSE_WIN_DEALER_DEFAULT } from '../../config/mahjong/falseWin';
 import { t } from '../../content/zh-HK';
 import { repo } from '../../data/repo';
 import { type Game, type GameState, scoreRound } from '../../domain/mahjong/game';
-import { twFalseWinTai } from '../../domain/mahjong/tw';
 import { SEATS, type Seat } from '../../domain/mahjong/types';
 import { DeltaPreview, SheetHead } from './Sheet';
 import { useSheet } from './useSheet';
@@ -29,13 +28,10 @@ export function FalseWinSheet({
   const sheet = useSheet(onClose);
   const result = seat === null ? null : scoreRound(rules, state, { kind: 'falseWin', seat });
   const rule = variant === 'hk' ? f.hkRule(rules.hk.capFan) : f.twRule;
-  // 台灣：開局時冇台數上限又冇設 N → 唔可以記。
-  const unavailable = variant === 'tw' && twFalseWinTai(rules.tw) === null;
-  const message = unavailable
-    ? g.sheet.errors.falseWinTaiMissing
-    : result && !result.ok
-      ? g.sheet.errors.notInteger
-      : f.dealerNote[rules.falseWinDealer ?? FALSE_WIN_DEALER_DEFAULT];
+  const failed = result !== null && !result.ok;
+  const message = failed
+    ? g.sheet.errors.notInteger
+    : f.dealerNote[rules.falseWinDealer ?? FALSE_WIN_DEALER_DEFAULT];
 
   const confirm = async () => {
     if (seat === null || !result?.ok || saving) return;
@@ -59,7 +55,6 @@ export function FalseWinSheet({
                 type="button"
                 className="chip"
                 aria-pressed={seat === s}
-                disabled={unavailable}
                 onClick={() => setSeat(s)}
               >
                 {name(s)}
@@ -72,7 +67,7 @@ export function FalseWinSheet({
           deltas={result?.ok ? result.round.deltas : null}
           currency={rules.currency}
         />
-        <p className={unavailable ? 'error' : 'muted game-detail'} aria-live="polite">
+        <p className={failed ? 'error' : 'muted game-detail'} aria-live="polite">
           {message}
         </p>
         <div className="sheet-actions">

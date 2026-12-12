@@ -176,7 +176,7 @@ describe('backup games (v2)', () => {
       tw: { baseMinor: 100, perTaiMinor: 20, capTai: 0, falseWinTai: 5 },
       falseWinDealer: 'dealerPasses',
     };
-    // 第一局閒家乙胡 → 乙做莊；莊家乙詐胡：三家都加莊家台，5+1 台 = 220
+    // 第一局閒家乙胡 → 乙做莊；莊家乙詐胡：三家都加莊家番，5+1 番 = 220
     g.rounds.push({ kind: 'falseWin', seat: 1, deltas: [220, -660, 220, 220] });
     const result = roundTrip(createBackup({ records: [], destinations: [], games: [g] }));
     expect(result.ok && result.data.games).toEqual([g]);

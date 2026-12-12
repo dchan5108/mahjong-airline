@@ -126,10 +126,11 @@ test('quick calculator shows Hong Kong and Taiwan payouts', async ({ page }) => 
   await sheet.getByRole('button', { name: '自訂玩法' }).click();
   await sheet.getByRole('button', { name: '半銃' }).click();
   await expect(result).toContainText('其他兩家各付');
-  // 台灣：100/20，3 台放槍 = NT$160
+  // 台灣（港式）：底 10、每番 2，10 番放槍 = 10 + 10 × 2 = 30
   await sheet.getByRole('button', { name: '台灣麻將' }).click();
+  await sheet.getByRole('spinbutton', { name: '番' }).fill('10');
   await expect(result).toContainText('放槍者付');
-  await expect(result).toContainText('160');
+  await expect(result).toContainText('30');
 });
 
 test('four-player game: score, draw, undo, autosave, settle and finish', async ({ page }) => {
@@ -232,7 +233,7 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await expect(history).toContainText('Ben +16');
   await history.getByRole('button', { name: '關閉' }).click();
 
-  // 番數表／台數表一撳直達參考表（含牌型圖），跟隨目前揀選的玩法
+  // 番數表一撳直達參考表（含牌型圖），跟隨目前揀選的玩法
   await page.getByRole('button', { name: '番數表' }).click();
   await expect(
     page.getByRole('dialog', { name: '計番' }).getByRole('img', { name: '清一色例子' }),
@@ -264,15 +265,19 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await expect(page.getByRole('button', { name: '開始牌局' })).toBeVisible();
   expect(await nameValues()).toEqual(['A', 'B', 'C', 'D']);
 
-  // 未開局：揀台灣麻將 → 工具列變「台數表」
+  // 未開局：揀台灣麻將 → 番數表顯示台灣（港式）番種
   await page.getByText('更改').click();
   await page.getByRole('button', { name: '台灣麻將' }).click();
-  await expect(page.getByRole('button', { name: '台數表' })).toBeVisible();
-  // 台灣詐胡：冇台數上限 → 要自己設定台數
+  await page.getByRole('button', { name: '番數表' }).click();
+  await expect(
+    page.getByRole('dialog', { name: '計番' }).getByRole('img', { name: '間間胡例子' }),
+  ).toBeVisible();
+  await page.getByRole('dialog', { name: '計番' }).getByRole('button', { name: '關閉' }).click();
+  // 台灣詐胡：預設 30 番，可以自己改
   await page.getByText('自訂玩法').click();
-  await expect(page.getByText(/未設定：冇台數上限/)).toBeVisible();
-  await page.getByRole('button', { name: '詐胡台數加一' }).click();
-  await expect(page.getByText(/未設定：冇台數上限/)).toBeHidden();
+  await expect(page.getByText('預設 30 番（有番數上限就跟上限）。')).toBeVisible();
+  await page.getByRole('button', { name: '詐胡番數加一' }).click();
+  await expect(page.getByText('預設 30 番（有番數上限就跟上限）。')).toBeHidden();
 });
 
 test('擲骰定莊、牌桌擲骰、香港詐糊（賠三家爆棚）及撤銷', async ({ page }) => {

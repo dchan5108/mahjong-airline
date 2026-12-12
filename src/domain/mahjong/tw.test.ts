@@ -19,7 +19,7 @@ const deltas = (r: ReturnType<typeof twPayout>) => {
   return r.deltas;
 };
 
-describe('twPayout (P = 底 + 台 × 每台)', () => {
+describe('twPayout (P = 底 + 番 × 每番)', () => {
   it('non-dealer wins from non-dealer: discarder pays P', () => {
     expect(
       deltas(
@@ -27,7 +27,7 @@ describe('twPayout (P = 底 + 台 × 每台)', () => {
       ),
     ).toEqual([0, 160, -160, 0]);
   });
-  it('dealer wins by discard: +1 台 (N = 0)', () => {
+  it('dealer wins by discard: +1 番 (N = 0)', () => {
     expect(
       deltas(
         twPayout(rules, { winner: 0, tai: 3, selfDraw: false, discarder: 2, dealer: 0, streak: 0 }),
@@ -41,7 +41,7 @@ describe('twPayout (P = 底 + 台 × 每台)', () => {
       ),
     ).toEqual([-(100 + (3 + 5) * 20), 260, 0, 0]);
   });
-  it('連 N 拉 N = 2N + 1 台', () => {
+  it('連 N 拉 N = 2N + 1 番', () => {
     expect([0, 1, 2, 3].map(twDealerTai)).toEqual([1, 3, 5, 7]);
   });
   it('non-dealer self-draw: only the dealer pays the extra (Q4)', () => {
@@ -54,7 +54,7 @@ describe('twPayout (P = 底 + 台 × 每台)', () => {
       deltas(twPayout(rules, { winner: 0, tai: 2, selfDraw: true, dealer: 0, streak: 0 })),
     ).toEqual([480, -160, -160, -160]);
   });
-  it('cap applies to hand 台 only, not dealer 台', () => {
+  it('cap applies to hand 番 only, not dealer 番', () => {
     const capped: TwRules = { ...rules, capTai: 8 };
     expect(
       deltas(
@@ -118,28 +118,25 @@ describe('twPayoutTable', () => {
   });
 });
 
-describe('twFalseWinPayout（詐胡：賠三家，每家底＋N 台，涉及莊家加 1+2N）', () => {
+describe('twFalseWinPayout（詐胡：賠三家，每家底＋N 番，涉及莊家加 1+2N）', () => {
   const capped: TwRules = { ...rules, capTai: 16 };
 
-  it('N 預設跟台數上限；冇上限又冇設定 → 不能記', () => {
+  it('N 預設 30 番，上限較細就跟上限；自設優先', () => {
+    expect(twFalseWinTai(rules)).toBe(30);
+    expect(twFalseWinTai({ ...rules, capTai: 50 })).toBe(30);
     expect(twFalseWinTai(capped)).toBe(16);
     expect(twFalseWinTai({ ...capped, falseWinTai: 5 })).toBe(5);
-    expect(twFalseWinTai(rules)).toBeNull();
-    expect(twFalseWinPayout(rules, { faulty: 1, dealer: 0, streak: 0 })).toEqual({
-      ok: false,
-      error: 'falseWinTaiMissing',
-    });
   });
 
-  it('閒家詐胡：賠莊家加莊家台，賠閒家只計 N 台', () => {
-    // 莊 16+1 = 17 台 → 100 + 340；閒 16 台 → 100 + 320
+  it('閒家詐胡：賠莊家加莊家番，賠閒家只計 N 番', () => {
+    // 莊 16+1 = 17 番 → 100 + 340；閒 16 番 → 100 + 320
     expect(deltas(twFalseWinPayout(capped, { faulty: 2, dealer: 0, streak: 0 }))).toEqual([
       440, 420, -1280, 420,
     ]);
   });
 
-  it('莊家（連一）詐胡：三家都加 1+2×1 台', () => {
-    // 16+3 = 19 台 → 100 + 380
+  it('莊家（連一）詐胡：三家都加 1+2×1 番', () => {
+    // 16+3 = 19 番 → 100 + 380
     expect(deltas(twFalseWinPayout(capped, { faulty: 0, dealer: 0, streak: 1 }))).toEqual([
       -1440, 480, 480, 480,
     ]);

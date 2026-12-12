@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { HK_MAX_FAN } from '../../config/mahjong/hk';
-import { TW_MAX_TAI, TW_PICK_MAX_TAI } from '../../config/mahjong/tw';
+import { TW_MAX_FAN } from '../../config/mahjong/tw';
 import { t } from '../../content/zh-HK';
 import { hkMultiplier, hkPayout } from '../../domain/mahjong/hk';
 import { formatMinor } from '../../domain/mahjong/money';
 import { twDealerTai, twPayout } from '../../domain/mahjong/tw';
 import type { Deltas, PayResult } from '../../domain/mahjong/types';
-import { PointsGrid, range, Segmented, Stepper } from './controls';
+import { PointsGrid, PointsInput, range, Segmented, Stepper } from './controls';
 import { HelperSheet } from './HelperSheet';
 import { RulesPanel } from './RulesForm';
 import { draftToRules, type RulesDraft, type Variant } from './rulesDraft';
@@ -107,18 +107,23 @@ export function QuickCalcSheet({ initial, onClose }: { initial: RulesDraft; onCl
             onChange={setMode}
           />
           <button type="button" className="link" onClick={() => setHelper(true)}>
-            {g.helper.open[variant]} · {g.helper.reference[variant]}
+            {g.helper.open} · {g.helper.reference}
           </button>
-          <PointsGrid
-            points={
-              variant === 'hk'
-                ? range(draft.minFan, draft.capFan)
-                : range(0, draft.twCap || TW_PICK_MAX_TAI)
-            }
-            value={variant === 'hk' ? fan : tai}
-            onChange={variant === 'hk' ? setFan : setTai}
-            capPlus={variant === 'hk'}
-          />
+          {variant === 'hk' ? (
+            <PointsGrid
+              points={range(draft.minFan, draft.capFan)}
+              value={fan}
+              onChange={setFan}
+              capPlus
+            />
+          ) : (
+            <PointsInput
+              label={g.unit}
+              value={tai}
+              max={draft.twCap || TW_MAX_FAN}
+              onChange={setTai}
+            />
+          )}
           {variant === 'tw' && (
             <>
               <div className="chips">
@@ -178,7 +183,9 @@ export function QuickCalcSheet({ initial, onClose }: { initial: RulesDraft; onCl
           variant={variant}
           rules={rules}
           onApply={(n) =>
-            variant === 'hk' ? setFan(Math.min(n, HK_MAX_FAN)) : setTai(Math.min(n, TW_MAX_TAI))
+            variant === 'hk'
+              ? setFan(Math.min(n, HK_MAX_FAN))
+              : setTai(Math.min(n, draft.twCap || TW_MAX_FAN))
           }
           onClose={() => setHelper(false)}
         />
