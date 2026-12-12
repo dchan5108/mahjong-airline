@@ -24,6 +24,23 @@ select {
   color: inherit;
 }
 
+/* 主畫面 app 狀態列（black-translucent：畫面伸到最頂、狀態列字固定白色）：
+   頁頂安全區鋪一條深綠底，白字喺淺色頁都睇得清。Safari 無安全區，高度為 0。 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: env(safe-area-inset-top);
+  background: var(--color-felt);
+  pointer-events: none;
+}
+
+/* 牌桌頁本身已係絨布，唔使另外鋪 */
+body:has(.game-table-page)::before {
+  background: transparent;
+}
+
 /* Layout */
 .app-plain {
   padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-5));
