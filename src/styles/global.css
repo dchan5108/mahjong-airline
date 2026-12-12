@@ -74,10 +74,11 @@ body:has(.game-table-page)::before {
   color: var(--color-jade);
 }
 
-/* 淺色頁頂欄：頁面第一個標題變成深綠頂欄，伸到狀態列後面並貼頂。
+/* 頂欄（所有頁一致，牌桌亦同）：頁面第一個標題變成深綠頂欄，伸到狀態列後面並貼頂。
    iOS 主畫面 app 狀態列下面嘅模糊會落喺綠色入面，唔會見到朦朧邊。 */
 .page > .page-header:first-child,
-.page > .page-title:first-child {
+.page > .page-title:first-child,
+.page > .table-bar:first-child {
   position: sticky;
   top: 0;
   z-index: 50;
@@ -859,7 +860,8 @@ body:has(.game-table-page)::before {
 
 @media (max-height: 700px) {
   .page > .page-header:first-child,
-  .page > .page-title:first-child {
+  .page > .page-title:first-child,
+  .page > .table-bar:first-child {
     padding-top: calc(env(safe-area-inset-top) + var(--space-2));
     padding-bottom: var(--space-2);
   }
@@ -904,7 +906,7 @@ body:has(.game-table-page) {
 
 .table-title {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
 }
 
 .table-pill {
