@@ -12,7 +12,7 @@ src/
     trips/               心儀目的地、destinationForm（與 onboarding 共用驗證）、Forecast
     log/                 飛行紀錄：記帳表單、統計、圖表、列表（同一時間範圍）
     game/                牌局分頁（有進行中牌局即顯示四方桌，否則開局；規則收合成摘要）、快速計數／食糊／換位 bottom sheet、找數；
-                         RulesForm／rulesDraft（規則表單、預設玩法 RULE_PRESETS，快速計數及開局共用）、HelperSheet（計番／計台助手＋參考表；資料 config/mahjong/hkFan.ts、twTai.ts，牌型圖 config/mahjong/tileExamples.ts＋TileRow，合計及互斥 domain/mahjong/helper.ts）、useSheet＋SheetHead（所有 bottom sheet 共用：showModal、只處理自己的 close、標題列）、GameTools（ToolButton＋useGameTools：快速計數、番數表／台數表、過往牌局，未開局工具列及牌桌底部列共用）；牌局頁以 .game-ui 統一選項掣外觀、controls（Segmented、Stepper、PointsGrid：番／台數格，快速計數及食糊表格共用）；座位動物 config/mahjong/seats.ts（純顯示，跟固定座位）
+                         RulesForm／rulesDraft（規則表單、預設玩法 RULE_PRESETS，快速計數及開局共用）、HelperSheet（計番助手＋參考表；資料 config/mahjong/hkFan.ts、twFan.ts（台灣港式番種，來源 twmahjong.com），牌型圖 config/mahjong/tileExamples.ts＋TileRow，合計及互斥 domain/mahjong/helper.ts）、useSheet＋SheetHead（所有 bottom sheet 共用：showModal、只處理自己的 close、標題列）、GameTools（ToolButton＋useGameTools：快速計數、番數表、過往牌局，未開局工具列及牌桌底部列共用）；牌局頁以 .game-ui 統一選項掣外觀、controls（Segmented、Stepper、PointsGrid：香港番數格；PointsInput：台灣番數輸入；快速計數及食糊表格共用）；座位動物 config/mahjong/seats.ts（純顯示，跟固定座位）
     settings/            暱稱、備份還原
   components/            跨頁共用：BoardingPass、TicketArt（麻雀牌、條碼）、icons（全部內嵌 SVG 圖示）、UpdateBanner、useFormGuard
   domain/                純函數業務邏輯，無 React / IndexedDB 依賴
@@ -29,7 +29,7 @@ src/
     hooks.ts             useLiveQuery 即時查詢
     formGuard.ts         未儲存表單登記（防止 PWA 更新遺失輸入）
   config/                常數及參考目的地選單（PRESET_DESTINATIONS，不會自動加入使用者清單）
-    mahjong/             香港倍數表、注碼、預設值；台灣底台選項；牌局貨幣（規則來源見 docs/phase0/v1-design.md）
+    mahjong/             香港倍數表、注碼、預設值；台灣底／番選項；牌局貨幣（規則來源見 docs/phase0/v1-design.md）
   content/zh-HK.ts       所有介面文案
   styles/                tokens.css（語義化色彩、字體、間距變數；改色只改呢度）、global.css
 e2e/                     Playwright
@@ -85,7 +85,9 @@ IndexedDB → hooks.useLiveQuery → feature 頁面 → domain/calc 計算 → �
 累計按玩家，故輸贏跟人；莊家位、圈風、局數不變；如涉及莊家位，連莊歸 0。`Game.me` 為玩家索引。
 詐糊（`kind: 'falseWin'`，`seat` = 詐糊者）：收付由 `hkFalseWinPayout`／`twFalseWinPayout` 計，莊家及局數按 `GameRules.falseWinDealer`
 （`config/mahjong/falseWin.ts`）。新欄位（`falseWinDealer`、`TwRules.falseWinTai`）均為選填，舊牌局按預設重播結果不變，
-索引無變，所以**唔需要新 Dexie version**；備份格式不變（v2，選填欄位）。擲骰（`domain/mahjong/dice.ts`）只顯示，唔儲存。
+索引無變，所以**唔需要新 Dexie version**；備份格式不變（v2，選填欄位）。
+台灣（2026-12-12 起按 twmahjong.com 港式番數表，以「番」計）：儲存欄位沿用 `perTaiMinor`、`capTai`、`falseWinTai` 舊名（意思改為每番／番數），
+避免改資料結構；舊牌局每局已存 `deltas`，金額不變。詐胡未設 N 時預設 30 番（有上限就 min(上限, 30)，舊上限 ≤ 24 故舊牌局重播不變）。擲骰（`domain/mahjong/dice.ts`）只顯示，唔儲存。
 寫入飛行紀錄（Q7）：`repo.writeGameToLedger` 只接受已結束牌局（或同時結束），以 `source.gameId` 防止同一局寫兩次；
 HKD 用淨輸贏，非 HKD 由使用者輸入港幣金額（不做匯率）。「已寫入」由紀錄推算，不另存於 game。
 修改該紀錄會保留 `source`；刪除後可再寫入。備份格式不變（`source` 為選填欄位），還原時拒絕同一局重複寫入。

@@ -117,7 +117,7 @@ export const MoreIcon = () => (
   </Icon>
 );
 
-/** 牌局：番數表／台數表 */
+/** 牌局：番數表 */
 export const BookIcon = () => (
   <Icon>
     <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" />

@@ -38,8 +38,8 @@ export function ToolButton({
 type Tool = 'quick' | 'reference' | 'history';
 
 /**
- * 牌局工具（快速計數、番數表／台數表、過往牌局）的掣及 sheet。
- * 番數表／台數表一撳直達參考表（含牌型圖及賠付表）；香港／台灣及賠付跟隨傳入的規則。
+ * 牌局工具（快速計數、番數表、過往牌局）的掣及 sheet。
+ * 番數表一撳直達參考表（含牌型圖及賠付表）；香港／台灣及賠付跟隨傳入的規則。
  */
 export function useGameTools(draft: RulesDraft) {
   const [open, setOpen] = useState<Tool | null>(null);
@@ -50,7 +50,7 @@ export function useGameTools(draft: RulesDraft) {
     reference: (
       <ToolButton
         icon={<BookIcon />}
-        label={t.game.helper.reference[variant]}
+        label={t.game.helper.reference}
         onClick={() => setOpen('reference')}
       />
     ),

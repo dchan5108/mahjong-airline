@@ -26,7 +26,7 @@ type Order = 'newest' | 'oldest';
 /** 紀錄文字；名稱按該局當時的座位。 */
 function roundText(round: Round, game: Game, before: GameState): string {
   const name = (s: Seat) => game.players[before.playerAt[s]];
-  const unit = g.unit[game.rules.variant];
+  const unit = g.unit;
   if (round.kind === 'draw') return tb.logDraw;
   if (round.kind === 'swap') return tb.logSwap(name(round.a), name(round.b));
   if (round.kind === 'falseWin')

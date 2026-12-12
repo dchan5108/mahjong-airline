@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HK_FAN_GROUPS, HK_FAN_ITEMS } from '../../config/mahjong/hkFan';
-import { TW_TAI_GROUPS, TW_TAI_ITEMS } from '../../config/mahjong/twTai';
-import { blockedItems, blockReason, helperTotal } from './helper';
+import { TW_FAN_GROUPS, TW_FAN_ITEMS } from '../../config/mahjong/twFan';
+import { blockedItems, blockReason, type HelperItem, helperTotal } from './helper';
 
 describe('香港計番', () => {
   it('adds selected fan', () => {
@@ -28,23 +28,31 @@ describe('香港計番', () => {
   });
 });
 
-describe('台灣計台', () => {
-  it('不求取代門清及自摸', () => {
-    const b = blockedItems(TW_TAI_ITEMS, { buqiu: 1 });
-    expect(b.get('menqing')).toBe('buqiu');
-    expect(b.get('zimo')).toBe('buqiu');
-    expect(blockedItems(TW_TAI_ITEMS, { zimo: 1 }).get('buqiu')).toBe('zimo');
+describe('台灣計番（港式）', () => {
+  it('門清自摸已含門清及自摸；全求人與自摸互斥', () => {
+    const b = blockedItems(TW_FAN_ITEMS, { menqingZimo: 1 });
+    expect(b.get('menqing')).toBe('menqingZimo');
+    expect(b.get('zimo')).toBe('menqingZimo');
+    expect(blockedItems(TW_FAN_ITEMS, { zimo: 1 }).get('quanqiu')).toBe('zimo');
   });
 
-  it('三元、暗刻、大四喜互斥', () => {
-    expect(blockedItems(TW_TAI_ITEMS, { daSanyuan: 1 }).get('sanyuan')).toBe('daSanyuan');
-    expect(blockedItems(TW_TAI_ITEMS, { siAnke: 1 }).get('sanAnke')).toBe('siAnke');
-    expect(blockedItems(TW_TAI_ITEMS, { wuAnke: 1 }).get('siAnke')).toBe('wuAnke');
-    expect(blockedItems(TW_TAI_ITEMS, { daSixi: 1 }).get('menfeng')).toBe('daSixi');
+  it('缺一門不能計無字；大三元、暗刻、大四喜不重複計', () => {
+    expect(blockedItems(TW_FAN_ITEMS, { queyimen: 1 }).get('wuzi')).toBe('queyimen');
+    expect(blockedItems(TW_FAN_ITEMS, { daSanyuan: 1 }).get('sanyuanke')).toBe('daSanyuan');
+    expect(blockedItems(TW_FAN_ITEMS, { siAnke: 1 }).get('sanAnke')).toBe('siAnke');
+    expect(blockedItems(TW_FAN_ITEMS, { daSixi: 1 }).get('zhengfeng')).toBe('daSixi');
   });
 
-  it('counts repeatable items (三元牌每副 1 台)', () => {
-    expect(helperTotal(TW_TAI_ITEMS, { sanyuan: 2, pengpeng: 1, zimo: 1 })).toBe(7);
+  it('雞胡、兩台花唔同其他番種同計', () => {
+    const b = blockedItems(TW_FAN_ITEMS, { jihu: 1 });
+    expect(b.size).toBe(TW_FAN_ITEMS.length - 1);
+    expect(blockedItems(TW_FAN_ITEMS, { ting: 1 }).get('jihu')).toBe('ting');
+    expect(blockedItems(TW_FAN_ITEMS, { liangtaihua: 1 }).get('pinghu')).toBe('liangtaihua');
+    expect(blockReason(TW_FAN_ITEMS, 'pinghu', 'liangtaihua')).toBe('exclusive');
+  });
+
+  it('counts repeatable items（中發白刻子每副 2 番）', () => {
+    expect(helperTotal(TW_FAN_ITEMS, { sanyuanke: 2, pengpeng: 1, zimo: 1 })).toBe(35);
   });
 });
 
@@ -52,13 +60,14 @@ describe('helper data', () => {
   it('has unique ids, known groups and valid exclusions', () => {
     for (const [items, groups] of [
       [HK_FAN_ITEMS, HK_FAN_GROUPS],
-      [TW_TAI_ITEMS, TW_TAI_GROUPS],
+      [TW_FAN_ITEMS, TW_FAN_GROUPS],
     ] as const) {
       const ids = new Set(items.map((i) => i.id));
       expect(ids.size).toBe(items.length);
-      for (const item of items) {
+      for (const item of items as readonly HelperItem[]) {
         expect(groups as readonly string[]).toContain(item.group);
-        for (const x of 'excludes' in item ? item.excludes : []) expect(ids).toContain(x);
+        for (const x of [...(item.excludes ?? []), ...(item.includes ?? [])])
+          expect(ids).toContain(x);
       }
     }
   });
@@ -71,7 +80,7 @@ describe('blockReason', () => {
     expect(blockReason(HK_FAN_ITEMS, 'chicken', 'allPungs')).toBe('exclusive');
     expect(blockReason(HK_FAN_ITEMS, 'red', 'allHonors')).toBe('included');
     expect(blockReason(HK_FAN_ITEMS, 'allHonors', 'red')).toBe('exclusive');
-    expect(blockReason(TW_TAI_ITEMS, 'zimo', 'buqiu')).toBe('included');
-    expect(blockReason(TW_TAI_ITEMS, 'quanqiu', 'buqiu')).toBe('exclusive');
+    expect(blockReason(TW_FAN_ITEMS, 'zimo', 'menqingZimo')).toBe('included');
+    expect(blockReason(TW_FAN_ITEMS, 'quanqiu', 'banqiu')).toBe('exclusive');
   });
 });

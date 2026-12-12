@@ -13,7 +13,7 @@ export function rulesSummary(rules: GameRules): string {
       g.stakes[rules.stake],
       g.scale[h.scale],
       g.pay[h.pay],
-      `${h.minFan}–${h.capFan}${g.unit.hk}`,
+      `${h.minFan}–${h.capFan}${g.unit}`,
       rules.currency,
     ].join('·');
   }

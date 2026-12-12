@@ -7,7 +7,7 @@ const tw: Pick<Game, 'id' | 'rules' | 'initialDealer' | 'rounds'> = {
   rules: { variant: 'tw', currency: 'TWD', tw: { baseMinor: 100, perTaiMinor: 20, capTai: 0 } },
   initialDealer: 0,
   rounds: [
-    // 閒家 1 食閒家 2，3 台：NT$160
+    // 閒家 1 食閒家 2，3 番：NT$160
     { kind: 'win', winner: 1, selfDraw: false, discarder: 2, points: 3, deltas: [0, 160, -160, 0] },
   ],
 };

@@ -69,7 +69,7 @@ export function Stepper({
 }
 
 /**
- * 番／台數格：一行四個，一撳即揀（快速計數及食糊表格共用）。
+ * 番數格：一行四個，一撳即揀（快速計數及食糊表格共用）。
  * capPlus：最後一格顯示「n+」（香港爆棚）。數字多過四行就喺格內捲動。
  */
 export function PointsGrid({
@@ -98,6 +98,35 @@ export function PointsGrid({
         </button>
       ))}
     </div>
+  );
+}
+
+/** 番數輸入（台灣：番數由 1 到過百，用數字鍵盤輸入，或用計番帶入）。 */
+export function PointsInput({
+  label,
+  value,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <input
+      className="points-input"
+      type="number"
+      inputMode="numeric"
+      min={0}
+      max={max}
+      aria-label={label}
+      value={value}
+      onChange={(e) => {
+        const n = Number.parseInt(e.target.value, 10);
+        onChange(Number.isNaN(n) ? 0 : Math.min(max, Math.max(0, n)));
+      }}
+    />
   );
 }
 
