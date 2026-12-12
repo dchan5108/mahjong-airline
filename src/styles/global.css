@@ -74,6 +74,36 @@ body:has(.game-table-page)::before {
   color: var(--color-jade);
 }
 
+/* 淺色頁頂欄：頁面第一個標題變成深綠頂欄，伸到狀態列後面並貼頂。
+   iOS 主畫面 app 狀態列下面嘅模糊會落喺綠色入面，唔會見到朦朧邊。 */
+.page > .page-header:first-child,
+.page > .page-title:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  margin: calc(-1 * (env(safe-area-inset-top) + var(--space-4)))
+    calc(-1 * (env(safe-area-inset-right) + var(--space-4))) 0
+    calc(-1 * (env(safe-area-inset-left) + var(--space-4)));
+  padding: calc(env(safe-area-inset-top) + var(--space-3))
+    calc(env(safe-area-inset-right) + var(--space-4)) var(--space-3)
+    calc(env(safe-area-inset-left) + var(--space-4));
+  background: var(--color-felt);
+  color: var(--text-on-jade);
+  /* 闊螢幕時頂欄伸到畫面兩邊 */
+  box-shadow: 0 0 0 100vmax var(--color-felt);
+  clip-path: inset(0 -100vmax);
+}
+
+.page > .page-header:first-child .page-title,
+.page > .page-title:first-child,
+.page > .page-header:first-child .icon-btn {
+  color: var(--text-on-jade);
+}
+
+.page > .page-header:first-child .muted {
+  color: var(--text-on-felt-muted);
+}
+
 .section-title {
   margin: 0 0 var(--space-2);
   font-size: var(--text-md);
@@ -828,6 +858,12 @@ body:has(.game-table-page)::before {
 }
 
 @media (max-height: 700px) {
+  .page > .page-header:first-child,
+  .page > .page-title:first-child {
+    padding-top: calc(env(safe-area-inset-top) + var(--space-2));
+    padding-bottom: var(--space-2);
+  }
+
   .home-page .page-header .muted,
   .home-page .home-loss-line {
     display: none;
