@@ -11,6 +11,8 @@ export interface HelperItem {
   max?: number;
   /** 互斥：揀咗其中一個，另一個不可選（雙向）。 */
   excludes?: readonly string[];
+  /** 已包含（例如槓上開花已包括自摸）：同互斥一樣不可同時揀，但提示「已計入」。 */
+  includes?: readonly string[];
   /** 揀咗此項時，整組不再計（例如例牌不加風、三元、花番）。 */
   blocksGroups?: readonly string[];
   /** 枱規各異，須標示 ⚠️。 */
@@ -37,10 +39,28 @@ export function blockedItems(
       (c) =>
         c.excludes?.includes(item.id) ||
         item.excludes?.includes(c.id) ||
+        c.includes?.includes(item.id) ||
+        item.includes?.includes(c.id) ||
         c.blocksGroups?.includes(item.group) ||
         (item.blocksGroups ?? []).some((g) => g === c.group),
     );
     if (by) blocked.set(item.id, by.id);
   }
   return blocked;
+}
+
+/**
+ * 不可選的原因：by 已包含 blocked（或 by 係例牌，整組不再計）= 'included'；
+ * 其他（互斥、或 blocked 包含／整組封鎖 by）= 'exclusive'。
+ */
+export function blockReason(
+  items: readonly HelperItem[],
+  blockedId: string,
+  byId: string,
+): 'included' | 'exclusive' {
+  const by = items.find((i) => i.id === byId);
+  const blocked = items.find((i) => i.id === blockedId);
+  if (by?.includes?.includes(blockedId)) return 'included';
+  if (blocked && by?.blocksGroups?.includes(blocked.group)) return 'included';
+  return 'exclusive';
 }
