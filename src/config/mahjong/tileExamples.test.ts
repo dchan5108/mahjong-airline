@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '../../content/zh-HK';
 import { HK_FAN_ITEMS } from './hkFan';
 import { HK_TILE_EXAMPLES, TW_TILE_EXAMPLES } from './tileExamples';
 import { TW_TAI_ITEMS } from './twTai';
@@ -43,4 +44,9 @@ it('十八羅漢：四組槓 + 一對', () => {
   expect(HK_TILE_EXAMPLES.allKongs?.split(' ').map((g) => tiles(g).length)).toEqual([
     4, 4, 4, 4, 2,
   ]);
+});
+
+it('每個番種／台種都有註解', () => {
+  for (const item of HK_FAN_ITEMS) expect(t.game.helper.notes.hk[item.id], item.id).toBeTruthy();
+  for (const item of TW_TAI_ITEMS) expect(t.game.helper.notes.tw[item.id], item.id).toBeTruthy();
 });

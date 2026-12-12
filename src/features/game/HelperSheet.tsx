@@ -3,6 +3,7 @@ import { HK_FAN_GROUPS, HK_FAN_ITEMS } from '../../config/mahjong/hkFan';
 import { HK_TILE_EXAMPLES, TW_TILE_EXAMPLES } from '../../config/mahjong/tileExamples';
 import { TW_TAI_GROUPS, TW_TAI_ITEMS } from '../../config/mahjong/twTai';
 import { t } from '../../content/zh-HK';
+import type { GameRules } from '../../domain/mahjong/game';
 import {
   blockedItems,
   type HelperItem,
@@ -10,6 +11,7 @@ import {
   helperTotal,
 } from '../../domain/mahjong/helper';
 import { Segmented, Stepper } from './controls';
+import { PayoutTable } from './RulesForm';
 import type { Variant } from './rulesDraft';
 import { SheetHead } from './Sheet';
 import { TileRow } from './TileRow';
@@ -30,19 +32,21 @@ const DATA: Record<
 };
 
 /**
- * 計番／計台助手；「參考表」為同一份資料的唯讀模式。
- * onApply：帶入合計（食糊表格、快速計數）。
+ * 計番／計台助手；「參考表」為同一份資料的唯讀模式；「賠付表」按傳入規則列出每番／台收付。
+ * onApply：帶入合計（食糊表格、快速計數）。rules：目前牌局或開局揀緊的規則（無效時唔顯示賠付表）。
  */
 export function HelperSheet({
   variant,
+  rules,
   onApply,
   onClose,
 }: {
   variant: Variant;
+  rules?: GameRules | null;
   onApply?: (points: number) => void;
   onClose: () => void;
 }) {
-  const [mode, setMode] = useState<'calc' | 'ref'>(onApply ? 'calc' : 'ref');
+  const [mode, setMode] = useState<'calc' | 'ref' | 'pay'>(onApply ? 'calc' : 'ref');
   const [selection, setSelection] = useState<HelperSelection>({});
   const sheet = useSheet(onClose);
 
@@ -59,7 +63,13 @@ export function HelperSheet({
     <dialog ref={sheet.ref} className="sheet" aria-label={h.title[variant]} onClose={sheet.onClose}>
       <div className="sheet-body">
         <SheetHead
-          title={mode === 'calc' ? h.title[variant] : h.reference[variant]}
+          title={
+            mode === 'calc'
+              ? h.title[variant]
+              : mode === 'pay'
+                ? t.game.table.title
+                : h.reference[variant]
+          }
           onClose={sheet.close}
         />
         <Segmented
@@ -68,72 +78,75 @@ export function HelperSheet({
           options={[
             { value: 'calc', label: h.modeCalc },
             { value: 'ref', label: h.modeRef },
+            ...(rules ? [{ value: 'pay' as const, label: t.game.table.title }] : []),
           ]}
           onChange={setMode}
         />
-        {groups.map((group) => (
-          <section key={group} className="helper-group" aria-label={groupNames[group]}>
-            <h3 className="stepper-label">{groupNames[group]}</h3>
-            <ul className="list card helper-list">
-              {items
-                .filter((item) => item.group === group)
-                .map((item) => {
-                  const count = selection[item.id] ?? 0;
-                  const by = blocked.get(item.id);
-                  const note = by ? h.blockedBy(names[by] ?? '') : notes[item.id];
-                  const label = (
-                    <span className="helper-name">
-                      <span>
-                        {names[item.id]}
-                        {item.warn && <span className="helper-warn"> {h.warn}</span>}
+        {mode === 'pay' && rules && <PayoutTable rules={rules} />}
+        {mode !== 'pay' &&
+          groups.map((group) => (
+            <section key={group} className="helper-group" aria-label={groupNames[group]}>
+              <h3 className="stepper-label">{groupNames[group]}</h3>
+              <ul className="list card helper-list">
+                {items
+                  .filter((item) => item.group === group)
+                  .map((item) => {
+                    const count = selection[item.id] ?? 0;
+                    const by = blocked.get(item.id);
+                    const note = by ? h.blockedBy(names[by] ?? '') : notes[item.id];
+                    const label = (
+                      <span className="helper-name">
+                        <span>
+                          {names[item.id]}
+                          {item.warn && <span className="helper-warn"> {h.warn}</span>}
+                        </span>
+                        {note && <span className="muted">{note}</span>}
                       </span>
-                      {note && <span className="muted">{note}</span>}
-                    </span>
-                  );
-                  return (
-                    <li key={item.id} className="helper-row">
-                      {mode === 'ref' ? (
-                        <div className="helper-item">
-                          <span className="helper-name">
+                    );
+                    return (
+                      <li key={item.id} className="helper-row">
+                        {mode === 'ref' ? (
+                          <div className="helper-item">
+                            <span className="helper-name">
+                              {label}
+                              {examples[item.id] && (
+                                <TileRow
+                                  example={examples[item.id] ?? ''}
+                                  label={t.game.tiles.example(names[item.id] ?? '')}
+                                />
+                              )}
+                            </span>
+                          </div>
+                        ) : (item.max ?? 1) > 1 ? (
+                          <div className="helper-item">
                             {label}
-                            {examples[item.id] && (
-                              <TileRow
-                                example={examples[item.id] ?? ''}
-                                label={t.game.tiles.example(names[item.id] ?? '')}
-                              />
-                            )}
-                          </span>
-                        </div>
-                      ) : (item.max ?? 1) > 1 ? (
-                        <div className="helper-item">
-                          {label}
-                          <Stepper
-                            label={names[item.id] ?? ''}
-                            value={count}
-                            min={0}
-                            max={by ? count : (item.max ?? 1)}
-                            onChange={(v) => set(item.id, v)}
-                          />
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="helper-item"
-                          aria-pressed={count > 0}
-                          disabled={!!by}
-                          onClick={() => set(item.id, count > 0 ? 0 : 1)}
-                        >
-                          {label}
-                        </button>
-                      )}
-                      <strong className="helper-points">{item.points}</strong>
-                    </li>
-                  );
-                })}
-            </ul>
-          </section>
-        ))}
-        <p className="muted game-detail">{h.source[variant]}</p>
+                            <Stepper
+                              label={names[item.id] ?? ''}
+                              value={count}
+                              min={0}
+                              max={by ? count : (item.max ?? 1)}
+                              onChange={(v) => set(item.id, v)}
+                            />
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="helper-item"
+                            aria-pressed={count > 0}
+                            disabled={!!by}
+                            onClick={() => set(item.id, count > 0 ? 0 : 1)}
+                          >
+                            {label}
+                          </button>
+                        )}
+                        <strong className="helper-points">{item.points}</strong>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </section>
+          ))}
+        {mode !== 'pay' && <p className="muted game-detail">{h.source[variant]}</p>}
         {mode === 'calc' && (
           <div className="helper-footer">
             <strong>{h.total(total, unit)}</strong>

@@ -728,15 +728,6 @@ body:has(.game-table-page)::before {
   font-size: var(--text-xs);
 }
 
-.game-paytable summary {
-  min-height: var(--touch-min);
-  display: flex;
-  align-items: center;
-  color: var(--color-jade);
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .game-table {
   width: 100%;
   border-collapse: collapse;

@@ -237,6 +237,11 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   await expect(
     page.getByRole('dialog', { name: '計番' }).getByRole('img', { name: '清一色例子' }),
   ).toBeVisible();
+  // 賠付表喺番數表入面（五一、半辣上、全銃：3 番出銃 HK$16）
+  await page.getByRole('dialog', { name: '計番' }).getByRole('button', { name: '賠付表' }).click();
+  await expect(page.getByRole('dialog', { name: '計番' }).getByRole('table')).toContainText(
+    'HK$16',
+  );
   await page.getByRole('dialog', { name: '計番' }).getByRole('button', { name: '關閉' }).click();
 
   // 牌桌「開新牌局」：每次都彈出開局視窗；沿用玩家 → 名稱預填；唔沿用玩家 → 預設 A–D
