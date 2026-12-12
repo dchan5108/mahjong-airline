@@ -11,7 +11,7 @@ import { isValidPlayerName } from '../../domain/mahjong/validate';
 import type { Settings } from '../../domain/types';
 import { DiceFaces } from './Dice';
 import { useGameTools } from './GameTools';
-import { PayoutTable, RulesPanel } from './RulesForm';
+import { RulesPanel } from './RulesForm';
 import { DEFAULT_DRAFT, draftFromRules, draftToRules } from './rulesDraft';
 import { rulesSummary, windName } from './summary';
 import { useSheet } from './useSheet';
@@ -179,13 +179,6 @@ export function NewGame({ last }: { last: NewGamePrefill | undefined }) {
                 </div>
               ))}
             </fieldset>
-
-            {rules && (
-              <details className="game-paytable">
-                <summary>{t.game.table.title}</summary>
-                <PayoutTable rules={rules} />
-              </details>
-            )}
             {error && <p className="error">{error}</p>}
             <button type="submit" className="btn primary">
               {s.start}

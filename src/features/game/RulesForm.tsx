@@ -416,7 +416,7 @@ export function RulesPanel({
   );
 }
 
-/** 賠付表（開局及快速計數共用）。 */
+/** 賠付表（喺番數表／台數表入面顯示）。 */
 export function PayoutTable({ rules }: { rules: GameRules }) {
   const fmt = (minor: number) => formatMinor(minor, rules.currency);
   if (rules.variant === 'tw')

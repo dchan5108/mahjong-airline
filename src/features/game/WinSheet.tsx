@@ -242,6 +242,7 @@ export function WinSheet({
       {helper && (
         <HelperSheet
           variant={variant}
+          rules={rules}
           // 超過爆棚／列表上限按最後一格計；低於起糊照帶入，由確認時提示。
           onApply={(n) => setPoints(Math.min(n, lastPoint ?? n))}
           onClose={() => setHelper(false)}

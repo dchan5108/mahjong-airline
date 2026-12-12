@@ -8,7 +8,7 @@ import { twDealerTai, twPayout } from '../../domain/mahjong/tw';
 import type { Deltas, PayResult } from '../../domain/mahjong/types';
 import { PointsGrid, range, Segmented, Stepper } from './controls';
 import { HelperSheet } from './HelperSheet';
-import { PayoutTable, RulesPanel } from './RulesForm';
+import { RulesPanel } from './RulesForm';
 import { draftToRules, type RulesDraft, type Variant } from './rulesDraft';
 import { SheetHead } from './Sheet';
 import { useSheet } from './useSheet';
@@ -172,17 +172,11 @@ export function QuickCalcSheet({ initial, onClose }: { initial: RulesDraft; onCl
             </p>
           )}
         </section>
-
-        {rules && (
-          <details className="game-paytable">
-            <summary>{g.table.title}</summary>
-            <PayoutTable rules={rules} />
-          </details>
-        )}
       </div>
       {helper && (
         <HelperSheet
           variant={variant}
+          rules={rules}
           onApply={(n) =>
             variant === 'hk' ? setFan(Math.min(n, HK_MAX_FAN)) : setTai(Math.min(n, TW_MAX_TAI))
           }

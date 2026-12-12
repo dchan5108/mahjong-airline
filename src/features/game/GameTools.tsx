@@ -4,7 +4,7 @@ import { t } from '../../content/zh-HK';
 import { GameHistoryList } from './GameHistory';
 import { HelperSheet } from './HelperSheet';
 import { QuickCalcSheet } from './QuickCalcSheet';
-import type { RulesDraft, Variant } from './rulesDraft';
+import { draftToRules, type RulesDraft, type Variant } from './rulesDraft';
 import { SheetHead } from './Sheet';
 import { useSheet } from './useSheet';
 
@@ -39,7 +39,7 @@ type Tool = 'quick' | 'reference' | 'history';
 
 /**
  * 牌局工具（快速計數、番數表／台數表、過往牌局）的掣及 sheet。
- * 番數表／台數表一撳直達參考表（含牌型圖）；香港／台灣跟隨傳入的玩法。
+ * 番數表／台數表一撳直達參考表（含牌型圖及賠付表）；香港／台灣及賠付跟隨傳入的規則。
  */
 export function useGameTools(draft: RulesDraft) {
   const [open, setOpen] = useState<Tool | null>(null);
@@ -66,7 +66,7 @@ export function useGameTools(draft: RulesDraft) {
     open === 'quick' ? (
       <QuickCalcSheet initial={draft} onClose={close} />
     ) : open === 'reference' ? (
-      <HelperSheet variant={variant} onClose={close} />
+      <HelperSheet variant={variant} rules={draftToRules(draft)} onClose={close} />
     ) : open === 'history' ? (
       <HistorySheet onClose={close} />
     ) : null;
