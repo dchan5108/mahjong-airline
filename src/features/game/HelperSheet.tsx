@@ -6,6 +6,7 @@ import { t } from '../../content/zh-HK';
 import type { GameRules } from '../../domain/mahjong/game';
 import {
   blockedItems,
+  blockReason,
   type HelperItem,
   type HelperSelection,
   helperTotal,
@@ -93,7 +94,11 @@ export function HelperSheet({
                   .map((item) => {
                     const count = selection[item.id] ?? 0;
                     const by = blocked.get(item.id);
-                    const note = by ? h.blockedBy(names[by] ?? '') : notes[item.id];
+                    const note = by
+                      ? blockReason(items, item.id, by) === 'included'
+                        ? h.blockedBy(names[by] ?? '')
+                        : h.exclusiveWith(names[by] ?? '')
+                      : notes[item.id];
                     const label = (
                       <span className="helper-name">
                         <span>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HK_FAN_GROUPS, HK_FAN_ITEMS } from '../../config/mahjong/hkFan';
 import { TW_TAI_GROUPS, TW_TAI_ITEMS } from '../../config/mahjong/twTai';
-import { blockedItems, helperTotal } from './helper';
+import { blockedItems, blockReason, helperTotal } from './helper';
 
 describe('香港計番', () => {
   it('adds selected fan', () => {
@@ -61,5 +61,17 @@ describe('helper data', () => {
         for (const x of 'excludes' in item ? item.excludes : []) expect(ids).toContain(x);
       }
     }
+  });
+});
+
+describe('blockReason', () => {
+  it('已包含 → included；互斥或反方向 → exclusive', () => {
+    expect(blockReason(HK_FAN_ITEMS, 'selfDraw', 'kongBloom')).toBe('included');
+    expect(blockReason(HK_FAN_ITEMS, 'kongBloom', 'selfDraw')).toBe('exclusive');
+    expect(blockReason(HK_FAN_ITEMS, 'chicken', 'allPungs')).toBe('exclusive');
+    expect(blockReason(HK_FAN_ITEMS, 'red', 'allHonors')).toBe('included');
+    expect(blockReason(HK_FAN_ITEMS, 'allHonors', 'red')).toBe('exclusive');
+    expect(blockReason(TW_TAI_ITEMS, 'zimo', 'buqiu')).toBe('included');
+    expect(blockReason(TW_TAI_ITEMS, 'quanqiu', 'buqiu')).toBe('exclusive');
   });
 });

@@ -383,6 +383,7 @@ export const t = {
       apply: '帶入',
       clear: '清除',
       blockedBy: (name: string) => `已計入「${name}」`,
+      exclusiveWith: (name: string) => `不能與「${name}」同計`,
       warn: '⚠️ 枱規各異',
       source: {
         hk: '來源：Wikipedia〈Hong Kong mahjong scoring rules〉；互斥只按已核實資料，其他請按枱規手動修正。',

@@ -12,8 +12,8 @@ export const HK_FAN_ITEMS = [
   { id: 'concealed', points: 1, group: 'way' },
   { id: 'robKong', points: 1, group: 'way' },
   { id: 'lastTile', points: 1, group: 'way' },
-  { id: 'kongBloom', points: 2, group: 'way', excludes: ['selfDraw'] }, // 已含自摸
-  { id: 'doubleKong', points: 8, group: 'way', excludes: ['selfDraw', 'kongBloom'] }, // 已含自摸
+  { id: 'kongBloom', points: 2, group: 'way', includes: ['selfDraw'] }, // 已含自摸
+  { id: 'doubleKong', points: 8, group: 'way', includes: ['selfDraw', 'kongBloom'] }, // 已含自摸
   { id: 'heavenly', points: 13, group: 'way', excludes: ['earthly'] },
   { id: 'earthly', points: 13, group: 'way' },
   // 牌型
