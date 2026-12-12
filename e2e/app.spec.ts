@@ -143,6 +143,7 @@ test('four-player game: score, draw, undo, autosave, settle and finish', async (
   const logHas = async (text: string, present = true) => {
     await page.getByRole('button', { name: '本場紀錄' }).click();
     const log = page.getByRole('dialog', { name: '本場紀錄' });
+    await log.getByRole('button', { name: '事件', exact: true }).click();
     if (present) await expect(log).toContainText(text);
     else await expect(log).not.toContainText(text);
     await log.getByRole('button', { name: '關閉' }).click();
@@ -298,7 +299,12 @@ test('擲骰定莊、牌桌擲骰、香港詐糊（賠三家爆棚）及撤銷',
   // 預設「莊不變」：局數不變
   await expect(page.getByText('第 1 局')).toBeVisible();
   await page.getByRole('button', { name: '本場紀錄' }).click();
-  await expect(page.getByRole('dialog', { name: '本場紀錄' })).toContainText('C 詐糊');
+  const logSheet = page.getByRole('dialog', { name: '本場紀錄' });
+  // 預設分數表：每位玩家一欄、按圈分段
+  await expect(logSheet.getByRole('table')).toContainText('東圈');
+  await expect(logSheet.getByRole('table')).toContainText('−384');
+  await logSheet.getByRole('button', { name: '完整', exact: true }).click();
+  await expect(logSheet).toContainText('C 詐糊');
   await page.getByRole('dialog').getByRole('button', { name: '關閉' }).click();
 
   // 撤銷還原

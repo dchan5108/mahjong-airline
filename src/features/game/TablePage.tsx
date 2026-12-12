@@ -15,7 +15,6 @@ import {
   circleWind,
   type Game,
   type GameState,
-  type Round,
   replay,
   replaySteps,
   seatOf,
@@ -28,31 +27,15 @@ import { href } from '../../route';
 import { DiceSheet } from './Dice';
 import { FalseWinSheet } from './FalseWinSheet';
 import { ToolButton, useGameTools } from './GameTools';
+import { LogSheet } from './LogSheet';
 import { type KeepChoice, NewGameSheet } from './NewGameSheet';
 import { draftFromRules } from './rulesDraft';
-import { SheetHead } from './Sheet';
 import { SwapSheet } from './SwapSheet';
 import { rulesSummary, windName } from './summary';
-import { useSheet } from './useSheet';
 import { WinSheet } from './WinSheet';
 
 const g = t.game;
 const tb = g.board;
-
-/** 紀錄文字；名稱按該局當時的座位。 */
-function roundText(round: Round, game: Game, before: GameState): string {
-  const name = (s: Seat) => game.players[before.playerAt[s]];
-  const unit = g.unit[game.rules.variant];
-  if (round.kind === 'draw') return tb.logDraw;
-  if (round.kind === 'swap') return tb.logSwap(name(round.a), name(round.b));
-  if (round.kind === 'falseWin')
-    return g.falseWin.log(name(round.seat), g.falseWin.name[game.rules.variant]);
-  if (round.kind === 'multiWin')
-    return tb.logMulti(round.winners.map((w) => name(w.seat)).join('、'), name(round.discarder));
-  return round.selfDraw || round.discarder === undefined
-    ? tb.logSelf(name(round.winner), round.points, unit)
-    : tb.logWin(name(round.winner), name(round.discarder), round.points, unit);
-}
 
 function SeatCard({
   seat,
@@ -113,15 +96,6 @@ export function Table({ game, onNewGame }: { game: Game; onNewGame: (keep: KeepC
   const state = replay(game);
   const steps = replaySteps(game);
   const layout = tableLayout(game.me === undefined ? undefined : seatOf(state, game.me));
-  // 局數跟重播（換位不計局；詐糊按開局選項可能不計局）。
-  const log = game.rounds.map((round, i) => {
-    const before = steps[i] ?? state;
-    return {
-      key: i,
-      label: round.kind === 'swap' ? '' : tb.round(before.roundNo),
-      text: roundText(round, game, before),
-    };
-  });
   // 上一局收付 = 目前累計 − 該局之前累計（之後的換位不影響分數）。
   const lastIndex = game.rounds.findLastIndex((r) => r.kind !== 'swap');
   const beforeLast = steps[lastIndex]?.scores ?? state.scores;
@@ -218,13 +192,7 @@ export function Table({ game, onNewGame }: { game: Game; onNewGame: (keep: KeepC
         <ToolButton icon={<SettleIcon />} label={tb.settle} href={href('game/settle')} />
       </nav>
 
-      {showLog && (
-        <LogSheet
-          summary={rulesSummary(game.rules)}
-          log={log.reverse()}
-          onClose={() => setShowLog(false)}
-        />
-      )}
+      {showLog && <LogSheet game={game} state={state} onClose={() => setShowLog(false)} />}
       {newGame && <NewGameSheet onConfirm={onNewGame} onClose={() => setNewGame(false)} />}
       {tools.sheet}
       {falseWin && <FalseWinSheet game={game} state={state} onClose={() => setFalseWin(false)} />}
@@ -245,39 +213,5 @@ export function Table({ game, onNewGame }: { game: Game; onNewGame: (keep: KeepC
         <WinSheet game={game} state={state} winner={winner} onClose={() => setWinner(null)} />
       )}
     </main>
-  );
-}
-
-/** 本場紀錄（由底部快捷列打開）。 */
-function LogSheet({
-  summary,
-  log,
-  onClose,
-}: {
-  summary: string;
-  log: { key: number; label: string; text: string }[];
-  onClose: () => void;
-}) {
-  const sheet = useSheet(onClose);
-  return (
-    <dialog ref={sheet.ref} className="sheet" aria-label={tb.log} onClose={sheet.onClose}>
-      <div className="sheet-body">
-        <SheetHead title={tb.log} onClose={sheet.close} />
-        <p className="muted">{summary}</p>
-        {log.length ? (
-          <ol className="list game-log">
-            {log.map((entry) => (
-              <li key={entry.key} className="game-log-row">
-                <span>
-                  {entry.label} {entry.text}
-                </span>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="muted">{tb.logEmpty}</p>
-        )}
-      </div>
-    </dialog>
   );
 }

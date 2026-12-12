@@ -1189,6 +1189,105 @@ select {
   font-size: var(--text-sm);
 }
 
+/* 本場紀錄：分數表（每位玩家一欄，每局一行，按圈分段） */
+.log-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.log-scroll {
+  max-height: 60dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.log-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-table th,
+.log-table td {
+  padding: var(--space-1);
+}
+
+.log-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-card);
+  vertical-align: bottom;
+}
+
+.log-table thead th:first-child {
+  width: 3.75rem;
+}
+
+.log-table thead th > * {
+  display: block;
+}
+
+.log-animal {
+  font-size: var(--text-lg);
+  line-height: 1.2;
+}
+
+.log-name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.log-table thead strong {
+  font-size: var(--text-lg);
+}
+
+/* 隔欄底色，方便直睇 */
+.log-table tr > :nth-child(2n) {
+  background: var(--bg-subtle);
+}
+
+.log-table tbody td {
+  font-size: var(--text-md);
+}
+
+.log-round {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.log-round small {
+  display: block;
+  color: var(--color-focus);
+}
+
+.log-circle th {
+  padding-top: var(--space-3);
+  background: none !important;
+  color: var(--color-jade);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.log-table .log-swap td,
+.log-table .log-event td {
+  background: none;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  text-align: left;
+}
+
+.log-event td {
+  padding-top: 0;
+}
+
 /* Bottom sheet */
 .sheet {
   width: 100%;
