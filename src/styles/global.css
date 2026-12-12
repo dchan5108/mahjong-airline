@@ -826,6 +826,13 @@ select {
   }
 }
 
+/* 牌桌頁：網頁底色都用深綠。iOS 狀態列及頂部模糊過渡取網頁底色，
+   唔改嘅話主畫面 app 頂部會見到象牙白漸變落綠色。 */
+html:has(.game-table-page),
+body:has(.game-table-page) {
+  background: var(--felt-dark);
+}
+
 /* 四方位記分：整頁絨布（只限牌桌頁），牌卡模擬麻雀牌厚度 */
 .app:has(.game-table-page) {
   background: radial-gradient(circle at 50% 45%, var(--felt-light) 0%, var(--felt-dark) 85%);
