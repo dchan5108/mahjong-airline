@@ -164,6 +164,27 @@ export function replaySteps(game: Pick<Game, 'rules' | 'initialDealer' | 'rounds
   return states;
 }
 
+/** 本場紀錄一行：該局之前的狀態，及按玩家（players 次序）計的本局收付；換位為 null。 */
+export interface RoundLogRow {
+  index: number;
+  round: Round;
+  before: GameState;
+  byPlayer: Deltas | null;
+}
+
+/** 逐局紀錄（舊到新）：座位收付換算成玩家收付，方便按玩家列表。 */
+export function roundLog(game: Pick<Game, 'rules' | 'initialDealer' | 'rounds'>): RoundLogRow[] {
+  const steps = replaySteps(game);
+  return game.rounds.map((round, index) => {
+    const before = steps[index] as GameState;
+    if (round.kind === 'swap') return { index, round, before, byPlayer: null };
+    const byPlayer = zeroDeltas();
+    for (let seat = 0; seat < 4; seat++)
+      byPlayer[before.playerAt[seat] as PlayerIndex] = round.deltas[seat] ?? 0;
+    return { index, round, before, byPlayer };
+  });
+}
+
 /** 已打局數（不計換位）。 */
 export const playedRounds = (rounds: readonly Round[]): number =>
   rounds.filter((r) => r.kind !== 'swap').length;

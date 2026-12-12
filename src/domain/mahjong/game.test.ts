@@ -11,6 +11,7 @@ import {
   type RoundInput,
   replay,
   replaySteps,
+  roundLog,
   scoreRound,
   seatOf,
   seatWind,
@@ -275,5 +276,30 @@ describe('詐糊：莊家點計（開局選項）', () => {
       ok: false,
       error: 'falseWinTaiMissing',
     });
+  });
+});
+
+describe('roundLog', () => {
+  it('maps seat deltas to players, keeps swaps as null rows and sums to the replay total', () => {
+    const game = play(hk, [
+      { kind: 'win', winner: 1, selfDraw: false, discarder: 2, points: 3 },
+      { kind: 'swap', a: 1, b: 2 },
+      { kind: 'win', winner: 1, selfDraw: false, discarder: 2, points: 3 },
+      { kind: 'draw' },
+    ]);
+    const log = roundLog(game);
+    expect(log).toHaveLength(4);
+    expect(log[1]?.byPlayer).toBeNull();
+    // 第一局：座位 1（玩家 1）食座位 2（玩家 2）
+    expect(log[0]?.byPlayer?.[1]).toBeGreaterThan(0);
+    expect(log[0]?.byPlayer?.[2]).toBeLessThan(0);
+    // 換位後座位 1 坐住玩家 2：收付跟玩家
+    expect(log[2]?.byPlayer?.[2]).toBeGreaterThan(0);
+    expect(log[2]?.byPlayer?.[1]).toBeLessThan(0);
+    expect(log[3]?.byPlayer).toEqual([0, 0, 0, 0]);
+    const total = [0, 1, 2, 3].map((p) =>
+      log.reduce((sum, row) => sum + (row.byPlayer?.[p] ?? 0), 0),
+    );
+    expect(total).toEqual(replay(game).scores);
   });
 });
